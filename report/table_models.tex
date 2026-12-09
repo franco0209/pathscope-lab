@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\caption{Model comparison against the measurements}
+\label{tab:models}
+\begin{tabular}{lrrrrrrr}
+\toprule
+model & n & n\_censored & rmse\_db & bias\_db & std\_db & mae\_db & validity \\
+\midrule
+Log-distance (censored) & 1325 & 109 & 3.93 & 0.00 & 3.93 & -- & ok \\
+Log-distance (OLS) & 1325 & 109 & 3.94 & -0.28 & 3.93 & -- & ok \\
+Free space & 1325 & 109 & 31.42 & -30.95 & 5.37 & -- & ok \\
+\bottomrule
+\end{tabular}
+\end{table}

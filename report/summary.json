@@ -1,0 +1,19 @@
+{
+  "campaign": "synthetic",
+  "packets_sent": 1325,
+  "packets_received": 1216,
+  "packets_without_position": 0,
+  "rssi_method": "power_subtraction",
+  "sensitivity_dbm": "default (unverified)",
+  "censored_fit": {
+    "pl0_db": 30.939724687903166,
+    "n": 2.90984564723619,
+    "sigma_db": 3.930921943998257
+  },
+  "environment_notes": [],
+  "ols_fit": {
+    "pl0_db": 32.644868142724725,
+    "n": 2.852639446709228,
+    "sigma_db": 3.8824157565298028
+  }
+}
