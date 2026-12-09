@@ -16,6 +16,9 @@ dependencies = [
     "tzdata>=2026.6",
 ]
 
+[project.scripts]
+pathscope = "pathscope.cli:main"
+
 [dependency-groups]
 dev = [
     "mypy>=1.11",

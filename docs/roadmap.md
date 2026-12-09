@@ -15,14 +15,14 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `preprocess` | RSSI correction, 40λ averaging, environment classification | RSSI correction and averaging done; environment classification planned |
 | `terrain` | Elevation profiles, line of sight, Fresnel clearance | Planned |
 | `evaluate` | RMSE, MAE, bias, spatial cross-validation | Done, including estimates that use the lost packets |
-| packet delivery ratio | PDR versus distance and spreading factor | Planned (the per-window `pdr` already exists in `preprocess`) |
+| `pdr` | PDR versus distance and spreading factor, Wilson intervals, range at a PDR threshold | Done |
 | `report` | IEEE-style figures, GeoPackage and table export | Planned |
 
 Still to do for the models: the P.1411 site-specific NLoS model (needs street geometry) and the over-the-roof models.
 
 ## Phase 2 — Interfaces
 
-Command line interface, FastAPI service, and a React + TypeScript front end.
+Command line interface (`check`, `pdr`, `fit` done; `report` pending), FastAPI service, and a React + TypeScript front end.
 
 ## Phase 3 — Distribution
 
