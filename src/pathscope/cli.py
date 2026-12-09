@@ -10,16 +10,10 @@ from pathlib import Path
 
 import polars as pl
 
-from pathscope.fit import censored_arrays, fit_censored_log_distance, fit_log_distance
 from pathscope.ingest import CampaignData, load_campaign
-from pathscope.link import (
-    SENSITIVITY_125KHZ_DBM,
-    LinkBudget,
-    add_max_path_loss,
-    add_path_loss,
-)
 from pathscope.pdr import pdr_by_distance, pdr_range_m
-from pathscope.preprocess import correct_rssi
+from pathscope.pipeline import fit_both, parse_sensitivity, prepare_packets
+from pathscope.report import build_report
 from pathscope.schema import DataValidationError
 
 
@@ -65,22 +59,8 @@ def _cmd_pdr(args: argparse.Namespace) -> int:
 
 def _cmd_fit(args: argparse.Namespace) -> int:
     data = load_campaign(args.campaign)
-    budget = LinkBudget.from_campaign(data.campaign)
-    p = correct_rssi(data.packets, args.rssi_method)
-    p = add_path_loss(p, budget, rx_power_col="rx_power_dbm")
-    if args.sensitivity is None:
-        print(
-            "warning: using typical SX126x sensitivities for 125 kHz, NOT verified against the "
-            "datasheet. Pass --sensitivity SF=dBm ... to set your own.",
-            file=sys.stderr,
-        )
-        sens = dict(SENSITIVITY_125KHZ_DBM)
-    else:
-        sens = {int(k): float(v) for k, v in (kv.split("=") for kv in args.sensitivity)}
-    p = add_max_path_loss(p, budget, sens)
-    d, loss, cens = censored_arrays(p)
-    tobit = fit_censored_log_distance(d, loss, cens, d0_m=args.d0_m)
-    ols = fit_log_distance(d[~cens], loss[~cens], d0_m=args.d0_m)
+    p = prepare_packets(data, args.rssi_method, parse_sensitivity(args.sensitivity))
+    tobit, ols = fit_both(p, args.d0_m)
     result = {
         "d0_m": args.d0_m,
         "rssi_method": args.rssi_method,
@@ -95,6 +75,19 @@ def _cmd_fit(args: argparse.Namespace) -> int:
         "ols_received_only": {"pl0_db": ols.pl0_db, "n": ols.n, "sigma_db": ols.sigma_db},
     }
     print(json.dumps(result, indent=2))
+    return 0
+
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    files = build_report(
+        args.campaign,
+        args.output,
+        rssi_method=args.rssi_method,
+        sensitivity_dbm=parse_sensitivity(args.sensitivity),
+        bin_m=args.bin_m,
+    )
+    for f in files:
+        print(f)
     return 0
 
 
@@ -128,6 +121,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--sensitivity", nargs="+", metavar="SF=dBm", help="receiver sensitivity per SF"
     )
     sp.set_defaults(func=_cmd_fit)
+
+    sp = add("report", "write all figures, tables and a GeoPackage into a folder")
+    sp.add_argument("-o", "--output", type=Path, required=True, help="output folder")
+    sp.add_argument("--bin-m", type=float, default=500.0, help="PDR distance bin (default 500)")
+    sp.add_argument(
+        "--rssi-method",
+        choices=["raw", "snr_rule", "power_subtraction", "chip_signal"],
+        default="power_subtraction",
+    )
+    sp.add_argument("--sensitivity", nargs="+", metavar="SF=dBm")
+    sp.set_defaults(func=_cmd_report)
     return parser
 
 

@@ -20,6 +20,7 @@ import polars as pl
 from matplotlib.figure import Figure
 
 from pathscope.models.base import PathLossModel
+from pathscope.preprocess import RssiMethod
 
 IEEE_COLUMN_IN = 3.5
 IEEE_TEXT_WIDTH_IN = 7.16
@@ -171,3 +172,131 @@ def to_latex(
         lines.append(" & ".join(cell(c, v) for c, v in zip(cols, row, strict=True)) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------------------
+# GeoPackage and the full report
+# --------------------------------------------------------------------------------------
+
+
+def export_geopackage(packets: pl.DataFrame, path: str | Path, *, layer: str = "packets") -> Path:
+    """Write the packets that have a position as a point layer (EPSG:4326) for QGIS.
+
+    Lost packets are included (``received`` = 0), at the receiver position at transmission time.
+    """
+    import struct
+
+    from pyogrio.raw import write
+
+    p = packets.filter(pl.col("has_position"))
+    if p.height == 0:
+        raise ValueError("no packets with a position to export")
+    lon, lat = p["lon"].to_list(), p["lat"].to_list()
+    geometry = np.array(
+        [struct.pack("<BIdd", 1, 1, x, y) for x, y in zip(lon, lat, strict=True)], dtype=object
+    )
+    names: list[str] = []
+    arrays: list[np.ndarray] = []
+    for col, dtype in p.schema.items():
+        if col in ("lat", "lon", "has_position"):
+            continue
+        s = p[col]
+        if dtype == pl.Boolean:
+            arr = s.cast(pl.Int8).to_numpy()
+        elif dtype.is_float():
+            arr = s.to_numpy()
+        elif dtype.is_integer():
+            arr = s.cast(pl.Int64).to_numpy()
+        elif dtype == pl.Datetime or dtype == pl.Datetime("us", "UTC"):
+            arr = np.array(s.dt.strftime("%Y-%m-%dT%H:%M:%S%.3fZ").to_list(), dtype=object)
+        else:
+            continue
+        names.append(col)
+        arrays.append(arr)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(
+        path, geometry, arrays, names, layer=layer, driver="GPKG", geometry_type="Point",
+        crs="EPSG:4326",
+    )  # fmt: skip
+    return path
+
+
+def build_report(
+    campaign_yaml: str | Path,
+    out_dir: str | Path,
+    *,
+    rssi_method: RssiMethod = "power_subtraction",
+    sensitivity_dbm: Mapping[int, float] | None = None,
+    bin_m: float = 500.0,
+    formats: tuple[str, ...] = ("pdf", "png"),
+) -> list[Path]:
+    """Run the standard analysis and write every figure and table into ``out_dir``.
+
+    Writes: ``fig_path_loss`` and ``fig_pdr`` (each format in ``formats``), ``table_pdr`` and
+    ``table_fit`` (CSV and LaTeX), ``table_models`` (free space and the fitted models compared
+    with the data, censored-aware), ``packets.gpkg`` and ``summary.json``.
+    """
+    import json
+
+    from pathscope.evaluate import evaluate_packets
+    from pathscope.ingest import load_campaign
+    from pathscope.models import FittedLogDistance, FreeSpace
+    from pathscope.pdr import pdr_by_distance
+    from pathscope.pipeline import fit_both, prepare_packets
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    data = load_campaign(campaign_yaml)
+    p = prepare_packets(data, rssi_method, sensitivity_dbm)
+    tobit, ols = fit_both(p)
+    d_all = p.filter(pl.col("has_position"))["distance_m"]
+    span = (float(d_all.min()), float(d_all.max()))  # type: ignore[arg-type]
+    models: dict[str, PathLossModel] = {
+        "Free space": FreeSpace(data.campaign.frequency_mhz),
+        "Log-distance (censored)": FittedLogDistance(tobit, span),
+        "Log-distance (OLS)": FittedLogDistance(ols, span),
+    }
+    written: list[Path] = []
+
+    for ext in formats:
+        written.append(save_figure(plot_path_loss(p, models), out / f"fig_path_loss.{ext}"))
+    pdr = pdr_by_distance(p, bin_m=bin_m)
+    for ext in formats:
+        written.append(save_figure(plot_pdr(pdr), out / f"fig_pdr.{ext}"))
+
+    fits = pl.DataFrame(
+        {
+            "method": ["Censored (Tobit)", "OLS, received only"],
+            "pl0_db": [tobit.pl0_db, ols.pl0_db],
+            "n": [tobit.n, ols.n],
+            "sigma_db": [tobit.sigma_db, ols.sigma_db],
+        }
+    )
+    comparison = evaluate_packets(models, p)
+    for name, table, cap in (
+        ("table_pdr", pdr, "Packet delivery ratio by distance and spreading factor"),
+        ("table_fit", fits, "Log-distance fit"),
+        ("table_models", comparison, "Model comparison against the measurements"),
+    ):
+        csv_path = out / f"{name}.csv"
+        table.write_csv(csv_path)
+        tex_path = out / f"{name}.tex"
+        tex_path.write_text(to_latex(table, caption=cap, label=f"tab:{name[6:]}"), encoding="utf-8")
+        written += [csv_path, tex_path]
+
+    written.append(export_geopackage(p, out / "packets.gpkg"))
+    summary = {
+        "campaign": data.campaign.name,
+        "packets_sent": data.n_sent,
+        "packets_received": data.n_received,
+        "packets_without_position": data.n_without_position,
+        "rssi_method": rssi_method,
+        "sensitivity_dbm": dict(sensitivity_dbm) if sensitivity_dbm else "default (unverified)",
+        "censored_fit": {"pl0_db": tobit.pl0_db, "n": tobit.n, "sigma_db": tobit.sigma_db},
+        "ols_fit": {"pl0_db": ols.pl0_db, "n": ols.n, "sigma_db": ols.sigma_db},
+    }
+    summary_path = out / "summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    written.append(summary_path)
+    return written

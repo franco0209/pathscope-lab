@@ -66,3 +66,27 @@ def test_saved_figure_is_not_cropped(packets: pl.DataFrame, tmp_path: Path) -> N
     img = mpimg.imread(path)
     assert img.shape[1] > 300  # about 3.5 in at 100 dpi, cropped tight
     assert (img[-3:, :, :3] > 0.99).all()  # the bottom margin is blank, text is not touching it
+
+
+def test_geopackage_roundtrip(packets: pl.DataFrame, tmp_path: Path) -> None:
+    from pyogrio import read_info
+
+    from pathscope.report import export_geopackage
+
+    path = export_geopackage(packets, tmp_path / "p.gpkg")
+    info = read_info(path)
+    n = packets.filter(pl.col("has_position")).height
+    assert info["features"] == n
+    assert "4326" in str(info["crs"])
+    assert info["geometry_type"] == "Point"
+    assert "received" in info["fields"] and "distance_m" in info["fields"]
+
+
+def test_build_report_writes_everything(tmp_path: Path) -> None:
+    from pathscope.report import build_report
+
+    generate_campaign(tmp_path / "c", seed=2, sigma_db=4.0)
+    files = build_report(tmp_path / "c" / "campaign.yaml", tmp_path / "out", bin_m=1000)
+    names = {f.name for f in files}
+    assert {"fig_path_loss.pdf", "fig_pdr.png", "table_models.tex", "packets.gpkg"} <= names
+    assert all(f.stat().st_size > 0 for f in files)

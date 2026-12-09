@@ -16,13 +16,13 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `terrain` | Elevation profiles, line of sight, Fresnel clearance | Planned |
 | `evaluate` | RMSE, MAE, bias, spatial cross-validation | Done, including estimates that use the lost packets |
 | `pdr` | PDR versus distance and spreading factor, Wilson intervals, range at a PDR threshold | Done |
-| `report` | IEEE-style figures, GeoPackage and table export | Figures (path loss, PDR) and LaTeX tables done; GeoPackage and CLI command planned |
+| `report` | IEEE-style figures, GeoPackage and table export | Done (figures, LaTeX tables, GeoPackage, `pathscope report`) |
 
 Still to do for the models: the P.1411 site-specific NLoS model (needs street geometry) and the over-the-roof models.
 
 ## Phase 2 — Interfaces
 
-Command line interface (`check`, `pdr`, `fit` done; `report` pending), FastAPI service, and a React + TypeScript front end.
+Command line interface (`check`, `pdr`, `fit`, `report` done), FastAPI service, and a React + TypeScript front end.
 
 ## Phase 3 — Distribution
 
