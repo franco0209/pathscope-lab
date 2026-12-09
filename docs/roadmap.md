@@ -24,7 +24,7 @@ Still to do for the models: the P.1411 site-specific NLoS model (needs street ge
 
 ## Phase 2 — Interfaces
 
-Command line interface (`check`, `pdr`, `fit`, `report` done), FastAPI service, and a React + TypeScript front end.
+Command line interface: done. FastAPI service: done for campaigns, PDR, fit and path loss; environment, terrain, calibration and report endpoints pending. React + TypeScript front end: pending.
 
 ## Phase 3 — Distribution
 
