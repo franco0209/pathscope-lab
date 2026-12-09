@@ -17,6 +17,7 @@ from pathscope.pdr import pdr_by_distance, pdr_range_m
 from pathscope.pipeline import fit_both, parse_sensitivity, prepare_packets
 from pathscope.report import build_report
 from pathscope.schema import DataValidationError
+from pathscope.terrain import Dem, add_terrain
 
 
 def _summary(data: CampaignData) -> dict[str, object]:
@@ -115,6 +116,33 @@ def _cmd_environment(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_terrain(args: argparse.Namespace) -> int:
+    data = load_campaign(args.campaign)
+    c = data.campaign
+    dem = Dem.from_hgt(args.dem)
+    out = add_terrain(
+        data.packets,
+        dem,
+        (c.transmitter.lat, c.transmitter.lon),
+        c.frequency_mhz,
+        c.transmitter.antenna_height_m,
+        c.receiver.antenna_height_m,
+        k_factor=args.k_factor,
+    )
+    ok = out.filter(pl.col("terrain_los").is_not_null())
+    print(f"{ok.height} of {out.height} packets have terrain data")
+    if ok.height:
+        los_share = float(ok["terrain_los"].cast(pl.Float64).mean())  # type: ignore[arg-type]
+        clear_share = float((ok["fresnel_ratio"] >= 0.6).cast(pl.Float64).mean())  # type: ignore[arg-type]
+        print(f"terrain line of sight: {los_share:.1%} of the covered packets")
+        print(f"first Fresnel zone clear (ratio >= 0.6): {clear_share:.1%}")
+        print("note: a DEM has no buildings or trees; this is terrain only")
+    if args.output:
+        out.write_csv(args.output)
+        print(f"wrote {args.output}")
+    return 0
+
+
 def _no_file(path: Path) -> Never:
     raise ValueError(f"{path} not found; download it with --fetch")
 
@@ -184,6 +212,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--radius-m", type=float, default=100.0, help="circle radius (default 100)")
     sp.add_argument("-o", "--output", type=Path, help="write the packets with environment to CSV")
     sp.set_defaults(func=_cmd_environment)
+
+    sp = add("terrain", "terrain line of sight and Fresnel clearance from an SRTM .hgt tile")
+    sp.add_argument("--dem", type=Path, required=True, help="SRTM tile, for example S17W072.hgt")
+    sp.add_argument("--k-factor", type=float, default=4 / 3, help="effective earth radius factor")
+    sp.add_argument("-o", "--output", type=Path, help="write the packets with terrain to CSV")
+    sp.set_defaults(func=_cmd_terrain)
 
     sp = add("report", "write all figures, tables and a GeoPackage into a folder")
     sp.add_argument("-o", "--output", type=Path, required=True, help="output folder")

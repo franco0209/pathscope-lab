@@ -13,8 +13,9 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `link` | Link budget and path loss | Done |
 | `calibration` | Measured TX power offset and cable losses (for example against an SDR) | Planned |
 | `preprocess` | RSSI correction, 40λ averaging, environment classification | RSSI correction and averaging done |
-| `environment` | Building footprints (OSM): built fraction, mean height, Hata class | Done (heuristic thresholds; not yet used in the report) |
-| `terrain` | Elevation profiles, line of sight, Fresnel clearance | Planned |
+| `environment` | Building footprints (OSM): built fraction, mean height, Hata class | Done (heuristic thresholds) |
+| `compare` | Models evaluated per environment class | Done, in the report with `--buildings` |
+| `terrain` | Elevation profiles, line of sight, Fresnel clearance | Done on SRTM `.hgt` tiles and any grid; untested on a real tile |
 | `evaluate` | RMSE, MAE, bias, spatial cross-validation | Done, including estimates that use the lost packets |
 | `pdr` | PDR versus distance and spreading factor, Wilson intervals, range at a PDR threshold | Done |
 | `report` | IEEE-style figures, GeoPackage and table export | Done (figures, LaTeX tables, GeoPackage, `pathscope report`) |

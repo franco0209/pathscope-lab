@@ -87,3 +87,22 @@ def test_environment_without_file_is_a_clean_error(
 ) -> None:
     assert main(["environment", str(campaign), "--buildings", str(tmp_path / "x.json")]) == 1
     assert "--fetch" in capsys.readouterr().err
+
+
+def test_terrain_command_with_a_flat_tile(
+    campaign: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import numpy as np
+
+    from pathscope import load_campaign
+
+    tx = load_campaign(campaign).campaign.transmitter
+    lat_n, lon_w = int(np.ceil(tx.lat)), int(np.floor(tx.lon))
+    name = f"{'N' if lat_n - 1 >= 0 else 'S'}{abs(lat_n - 1):02d}"
+    name += f"{'E' if lon_w >= 0 else 'W'}{abs(lon_w):03d}.hgt"
+    np.full(1201 * 1201, 100, dtype=">i2").tofile(tmp_path / name)
+    out = tmp_path / "t.csv"
+    assert main(["terrain", str(campaign), "--dem", str(tmp_path / name), "-o", str(out)]) == 0
+    text = capsys.readouterr().out
+    assert "terrain line of sight" in text and "100.0%" in text
+    assert "terrain_los" in out.read_text().splitlines()[0]
