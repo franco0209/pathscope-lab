@@ -84,7 +84,7 @@ budget = LinkBudget.from_campaign(data.campaign)
 
 packets = correct_rssi(data.packets, "power_subtraction")
 packets = add_path_loss(packets, budget, rx_power_col="rx_power_dbm")
-packets = add_max_path_loss(packets, budget)  # uses datasheet sensitivities
+packets = add_max_path_loss(packets, budget)  # typical sensitivities: verify them
 
 fit = fit_censored_log_distance(*censored_arrays(packets))
 print(fit.n, "±", fit.std_err_n)
