@@ -4,6 +4,7 @@ PathScope analyzes path loss measurement campaigns for LoRa and other sub-GHz li
 
 | Document | Contents |
 |---|---|
+| [Tutorial](tutorial.md) | From a campaign to the figures of a paper, step by step |
 | [Architecture](architecture.md) | Design principles and package layout |
 | [Data format](data-format.md) | The campaign files; the specification for the firmware |
 | [Roadmap](roadmap.md) | Planned modules and phases |
@@ -16,6 +17,12 @@ PathScope analyzes path loss measurement campaigns for LoRa and other sub-GHz li
 | [`models`](modules/models.md) | Path loss models and the validity-range contract |
 | [`fit`](modules/fit.md) | Log-distance model fitting |
 | [`synthetic`](modules/synthetic.md) | Synthetic data generation |
+| [`pdr`](modules/pdr.md) | Packet delivery ratio against distance |
+| [`environment`](modules/environment.md) | Building footprints and environment classes |
+| [`compare`](modules/compare.md) | Models evaluated per environment class |
+| [`terrain`](modules/terrain.md) | Terrain line of sight and Fresnel clearance |
+| [`report`](modules/report.md) | Figures, tables and GeoPackage |
+| [`cli`](modules/cli.md) | Command line |
 
 Conventions used throughout:
 

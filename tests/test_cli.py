@@ -106,3 +106,11 @@ def test_terrain_command_with_a_flat_tile(
     text = capsys.readouterr().out
     assert "terrain line of sight" in text and "100.0%" in text
     assert "terrain_los" in out.read_text().splitlines()[0]
+
+
+def test_demo_writes_a_campaign_that_loads(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["demo", str(tmp_path / "d"), "--seed", "3"]) == 0
+    capsys.readouterr()
+    assert main(["check", str(tmp_path / "d" / "campaign.yaml")]) == 0

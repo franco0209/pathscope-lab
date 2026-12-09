@@ -1,4 +1,4 @@
-"""Command line interface: ``pathscope check | pdr | fit``."""
+"""Command line interface: the ``pathscope`` command."""
 
 from __future__ import annotations
 
@@ -31,6 +31,14 @@ def _summary(data: CampaignData) -> dict[str, object]:
         "spreading_factors": sorted(p["sf"].unique().to_list()),
         "max_distance_m": p["distance_m"].max(),
     }
+
+
+def _cmd_demo(args: argparse.Namespace) -> int:
+    from pathscope.synthetic import generate_campaign
+
+    yaml_path = generate_campaign(args.directory, seed=args.seed, sigma_db=args.sigma_db)
+    print(yaml_path)
+    return 0
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
@@ -178,6 +186,12 @@ def build_parser() -> argparse.ArgumentParser:
         sp = sub.add_parser(name, help=help_)
         sp.add_argument("campaign", type=Path, help="path to campaign.yaml")
         return sp
+
+    sp = sub.add_parser("demo", help="write a synthetic campaign (no hardware needed)")
+    sp.add_argument("directory", type=Path, help="folder to create")
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--sigma-db", type=float, default=4.0, help="shadowing (default 4)")
+    sp.set_defaults(func=_cmd_demo)
 
     add("check", "validate a campaign and print a summary").set_defaults(func=_cmd_check)
 

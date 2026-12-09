@@ -20,28 +20,39 @@ already cover that. PathScope covers the path from measurements to calibrated mo
 
 ## Features
 
-Implemented:
-
-- Campaign data format and loader: validates the CSV files with file, line and column in every
-  error, matches sent and received packets by sequence number, keeps lost packets, and
-  interpolates the receiver position from the GPS track ([format](docs/data-format.md)).
-- Link budget and path loss.
-- RSSI correction for low-SNR packets (four methods) and path loss averaging over windows of
-  distance travelled, in the linear power domain.
-- Model comparison (RMSE, bias) that uses the lost packets, which the naive comparison ignores,
-  and spatial cross-validation of the fitted model by blocks.
-- Path loss models with a declared range of validity that warn when exceeded: free space,
+- **Data format and loader.** Validates the CSV files with file, line and column in every error,
+  matches sent and received packets by sequence number, keeps lost packets, and interpolates the
+  receiver position from the GPS track ([format](docs/data-format.md)). The format is the
+  specification for the firmware of the test boards.
+- **Preprocessing.** Link budget, RSSI correction at low SNR (four methods), and path loss
+  averaged over windows of distance travelled, in the linear power domain.
+- **Fitting.** Log-distance model by least squares or by **censored (Tobit) maximum likelihood**,
+  which uses the lost packets and removes the bias that least squares has at long range, with
+  standard errors.
+- **Packet delivery ratio** against distance and spreading factor, with Wilson intervals.
+- **Models with a declared range of validity** that warn when exceeded: free space,
   Okumura-Hata, COST-231 Walfisch-Ikegami, 3GPP UMi and ITU-R P.1411.
-- Log-distance model fitted by ordinary least squares or by **censored (Tobit) maximum
-  likelihood**, which uses the lost packets and removes the bias that least squares has at long
-  range. Includes standard errors.
-- Synthetic data generator, including complete synthetic campaigns with realistic censoring, used
-  to validate the pipeline without hardware.
+- **Evaluation** (RMSE, bias) that uses the lost packets, which the naive comparison ignores, and
+  spatial cross-validation by blocks.
+- **Environment** from OpenStreetMap building footprints (built fraction, height, urban /
+  suburban / open) and models compared per class.
+- **Terrain** line of sight and Fresnel clearance from SRTM tiles.
+- **Report:** IEEE-width figures (PDF/PNG), LaTeX tables and a GeoPackage for QGIS.
+- **Command line:** `demo`, `check`, `pdr`, `fit`, `environment`, `terrain`, `report`.
+- **Synthetic campaigns** with realistic censoring, to validate the pipeline without hardware.
 
-Planned (see the [roadmap](docs/roadmap.md)): link budget calibration,
-environment classification, terrain and line-of-sight analysis, censored
-(Tobit) regression, empirical models with validity checks, spatial cross-validation, reporting,
-CLI, API and UI.
+Planned (see the [roadmap](docs/roadmap.md)): link budget calibration, a FastAPI service and a
+web front end, and a desktop app.
+
+## Status and honest limits
+
+- Pre-alpha. The public API will change.
+- Everything has been validated on **synthetic** data and against published formulas. No real
+  campaign has been analysed yet.
+- Some constants are **not verified against their source** (receiver sensitivities, the
+  Semtech RSSI rule, the 40λ window). They are listed in [references](docs/references.md); read
+  it before citing a result.
+- The environment classes use a heuristic, not a standard.
 
 ## Installation
 
@@ -56,35 +67,37 @@ uv sync
 
 ## Quick start
 
-```python
-import polars as pl
-
-from pathscope import LinkBudget, add_path_loss, fit_log_distance, load_campaign
-from pathscope.synthetic import generate_campaign
-
-# Write a synthetic campaign (with real data, point to your own campaign.yaml).
-campaign_yaml = generate_campaign("demo-campaign", n=2.9, sigma_db=4.0, end_distance_m=2000, seed=1)
-
-data = load_campaign(campaign_yaml)
-print(f"{data.n_received} of {data.n_sent} packets received")
-
-# Path loss of the received packets with the longest spreading factor.
-packets = add_path_loss(data.packets, LinkBudget.from_campaign(data.campaign))
-rx = packets.filter(pl.col("received") & (pl.col("sf") == 12))
-
-fit = fit_log_distance(rx["distance_m"].to_numpy(), rx["path_loss_db"].to_numpy())
-print(f"n = {fit.n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} dB")
+```bash
+uv run pathscope demo demo-campaign --seed 1      # a synthetic campaign
+uv run pathscope check demo-campaign/campaign.yaml
+uv run pathscope pdr demo-campaign/campaign.yaml --bin-m 2000
+uv run pathscope fit demo-campaign/campaign.yaml
+uv run pathscope report demo-campaign/campaign.yaml -o report
 ```
 
-The synthetic truth is n = 2.9, PL₀ = 31.5 dB, σ = 4 dB. The route is kept to 2 km on purpose: at
-longer range the chip RSSI of low-SNR packets is dominated by noise and plain least squares is
-biased. `pathscope.preprocess.correct_rssi` fixes the RSSI part and
-`pathscope.fit_censored_log_distance` the lost packets; see [`fit`](docs/modules/fit.md).
+On that campaign the censored fit gives n = 2.91 (truth 2.90) while least squares on the received
+packets gives 2.85. The [tutorial](docs/tutorial.md) explains each step and the choices behind
+it. From Python:
+
+```python
+from pathscope import censored_arrays, fit_censored_log_distance, load_campaign
+from pathscope.pipeline import prepare_packets
+
+data = load_campaign("demo-campaign/campaign.yaml")
+packets = prepare_packets(data)  # warns that default sensitivities are unverified
+d, loss, censored = censored_arrays(packets)
+fit = fit_censored_log_distance(d, loss, censored)
+print(
+    f"n = {fit.n:.2f} ± {fit.std_err_n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} dB"
+)
+```
 
 ## Documentation
 
 Documentation lives in [`docs/`](docs/index.md):
 
+- [Tutorial](docs/tutorial.md): from a campaign to the figures of a paper
+- [Data format](docs/data-format.md)
 - [Architecture](docs/architecture.md)
 - [Module reference](docs/modules/)
 - [Roadmap](docs/roadmap.md)

@@ -49,6 +49,8 @@ and Propagation Society International Symposium, 2001, which proposes replacing 
 | `LinkBudget` | Standard link budget |
 | `fit_log_distance` | Ordinary least squares |
 | `fit_censored_log_distance` | Standard Tobit (right-censored normal) maximum likelihood |
+| `pdr_by_distance` | Wilson score interval for a binomial proportion |
+| `terrain.path_geometry` | Earth bulge `s(D-s)/(2kR)` with k = 4/3 and first Fresnel radius `sqrt(λ s (D-s)/D)`; standard textbook expressions, not checked against a specific source |
 
 ## Not verified against a primary source
 
@@ -62,6 +64,9 @@ document that is usually cited for them. They are marked in the code and in the 
 | LoRa sensitivity by spreading factor at 125 kHz (−123 to −137 dBm) | `link.SENSITIVITY_125KHZ_DBM` | SX1261/2 datasheet. The censored fit depends on it |
 | Demodulation SNR limit by spreading factor (−7.5 to −20 dB) | `synthetic.SNR_LIMIT_DB` | Semtech documentation (only affects synthetic data) |
 | Window of 40 wavelengths for averaging fast fading ("Lee's criterion") and the 36 to 50 samples it asks for | `preprocess.spatial_window_m` | W. C. Y. Lee's original work |
+| Urban / suburban / open thresholds on the built fraction (0.20, 0.05) | `environment.classify_environment` | None: they are a project choice. Justify or change them |
+| Mapping of the OSM class to Hata, COST-231 and P1411 scenarios | `compare` | A justification in the paper |
+| "Fresnel ratio >= 0.6" as a clear-path criterion | `terrain` | A source for the criterion you adopt |
 | Bibliographic details of [Hata1980] (IEEE Trans. Veh. Technol., vol. VT-29, 1980) | This page | Confirm volume, number and pages |
 
 If you find a value that is wrong or a better source, please open an issue.

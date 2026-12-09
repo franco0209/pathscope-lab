@@ -24,13 +24,22 @@ src/pathscope/
 ├── preprocess.py        RSSI correction and spatial averaging
 ├── fit.py               Log-distance least squares and censored (Tobit) fit
 ├── evaluate.py          Model comparison and spatial cross-validation
+├── pdr.py               Packet delivery ratio against distance
+├── environment.py       Building footprints (OSM) and environment classes
+├── compare.py           Models evaluated per environment class
+├── terrain.py           SRTM elevation, line of sight, Fresnel clearance
+├── pipeline.py          The standard chain, shared by the CLI and the report
+├── report.py            Figures, LaTeX tables, GeoPackage, full report
+├── cli.py               Command line
 ├── synthetic.py         Synthetic data and synthetic campaigns
-└── models/
-    ├── __init__.py
-    └── free_space.py    Free-space path loss
+└── models/              Free space, Okumura-Hata, COST-231 WI, 3GPP UMi, ITU-R P.1411
 tests/                   pytest suite
 docs/                    This documentation
 ```
+
+Data flow: `ingest` (one row per transmitted packet) → `preprocess` / `link` (path loss and
+censoring thresholds, assembled by `pipeline`) → `fit`, `pdr`, `evaluate`, with optional
+`environment`, `compare` and `terrain` columns → `report`.
 
 ## Target layout
 
@@ -44,5 +53,5 @@ pathscope/
 └── firmware/            PlatformIO + RadioLib firmware for the test boards
 ```
 
-The CLI, API and UI are planned and not part of the repository yet. See the
+The CLI is part of the package (`cli.py`). The API and UI are planned and not in the repository yet. See the
 [roadmap](roadmap.md).

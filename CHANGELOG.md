@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Command line: `demo`, `check`, `pdr`, `fit`, `environment`, `terrain`, `report`.
+- `pdr`: packet delivery ratio by distance and SF with Wilson intervals; `pdr_range_m`.
+- `report`: IEEE-width figures, LaTeX tables, GeoPackage export and `build_report`.
+- `environment`: building footprints from OpenStreetMap (Overpass) and a heuristic environment
+  class; `compare.evaluate_by_environment` for models per class.
+- `terrain`: SRTM `.hgt` reader, terrain line of sight and first Fresnel zone clearance.
+- `pipeline.prepare_packets`, `fit_both`.
+- Tutorial (`docs/tutorial.md`).
 - Campaign data format (`campaign.yaml` plus three CSV files), documented in `docs/data-format.md`.
 - `load_campaign`: validation with file, line and column in every error, packet matching by
   sequence number, and receiver position interpolated from the GPS track.
