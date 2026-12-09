@@ -39,3 +39,16 @@ def test_fit_recovers_exponent(campaign: Path, capsys: pytest.CaptureFixture[str
 def test_missing_file_is_a_clean_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", str(tmp_path / "nope.yaml")]) == 1
     assert "error:" in capsys.readouterr().err
+
+
+def test_pdr_prints_table_with_legacy_console_encoding(
+    campaign: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io
+    import sys
+
+    buf = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(buf, encoding="cp1252"))
+    assert main(["pdr", str(campaign), "--bin-m", "2000"]) == 0
+    sys.stdout.flush()
+    assert b"range at PDR" in buf.getvalue()
