@@ -35,18 +35,21 @@ def prepare_packets(
     data: CampaignData,
     rssi_method: RssiMethod = "power_subtraction",
     sensitivity_dbm: Mapping[int, float] | None = None,
+    *,
+    warn: bool = True,
 ) -> pl.DataFrame:
     """Add ``rx_power_dbm``, ``path_loss_db`` and ``max_path_loss_db`` to the campaign packets.
 
     Without ``sensitivity_dbm`` the typical, **unverified** SX126x values are used and a warning
-    is printed to stderr.
+    is printed to stderr (unless ``warn`` is False, for callers that report it themselves).
     """
     if sensitivity_dbm is None:
-        print(
-            "warning: using typical SX126x sensitivities for 125 kHz, NOT verified against the "
-            "datasheet. Pass --sensitivity SF=dBm ... to set your own.",
-            file=sys.stderr,
-        )
+        if warn:
+            print(
+                "warning: using typical SX126x sensitivities for 125 kHz, NOT verified against "
+                "the datasheet. Pass --sensitivity SF=dBm ... to set your own.",
+                file=sys.stderr,
+            )
         sensitivity_dbm = SENSITIVITY_125KHZ_DBM
     budget = LinkBudget.from_campaign(data.campaign)
     p = correct_rssi(data.packets, rssi_method)

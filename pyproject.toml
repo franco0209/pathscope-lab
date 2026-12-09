@@ -22,8 +22,16 @@ dependencies = [
 [project.scripts]
 pathscope = "pathscope.cli:main"
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.166.0",
+    "uvicorn>=0.56.0",
+]
+
 [dependency-groups]
 dev = [
+    "fastapi>=0.166.0",
+    "httpx>=0.29.0",
     "mypy>=1.11",
     "pytest>=8.3",
     "ruff>=0.6",

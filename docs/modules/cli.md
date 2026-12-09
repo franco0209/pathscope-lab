@@ -12,6 +12,7 @@
 | `environment campaign.yaml --buildings osm.json [--fetch] [--radius-m 100] [-o env.csv]` | Environment class of every packet position |
 | `terrain campaign.yaml --dem S17W072.hgt [-o out.csv]` | Terrain line of sight and Fresnel clearance |
 | `calibrate sensitivity\|power FILE.csv` | Fits bench measurements; see [calibration](calibration.md) |
+| `serve [--root DIR] [--port 8000]` | Starts the local HTTP API (needs `pathscope[api]`); see [api](api.md) |
 | `report campaign.yaml -o DIR [--buildings osm.json] [--sensitivity ...]` | Figures, tables, GeoPackage and summary |
 
 Without `--sensitivity`, `fit` and `report` use typical SX126x sensitivities that are **not

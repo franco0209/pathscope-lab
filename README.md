@@ -41,8 +41,10 @@ already cover that. PathScope covers the path from measurements to calibrated mo
 - **Command line:** `demo`, `check`, `pdr`, `fit`, `environment`, `terrain`, `report`.
 - **Synthetic campaigns** with realistic censoring, to validate the pipeline without hardware.
 
-Planned (see the [roadmap](docs/roadmap.md)): link budget calibration, a FastAPI service and a
-web front end, and a desktop app.
+- **Calibration** of power, cable loss, RSSI and receiver sensitivity from bench measurements.
+- **Local HTTP API** (`pathscope serve`, optional extra `api`) for a front end.
+
+Planned (see the [roadmap](docs/roadmap.md)): the web front end and a desktop app.
 
 ## Status and honest limits
 
