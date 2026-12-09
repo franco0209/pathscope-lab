@@ -848,6 +848,7 @@ dev = [
     { name = "scipy-stubs" },
     { name = "types-pyyaml" },
     { name = "types-shapely" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -877,6 +878,7 @@ dev = [
     { name = "scipy-stubs", specifier = ">=1.18.1.1" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261206" },
     { name = "types-shapely", specifier = ">=2.2.0.20261204" },
+    { name = "uvicorn", specifier = ">=0.56.0" },
 ]
 
 [[package]]
