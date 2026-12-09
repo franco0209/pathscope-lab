@@ -11,7 +11,7 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `synthetic` | Synthetic data for validation | Done |
 | `schema` / `ingest` | Campaign configuration and CSV schemas, validation, GPS join | Done |
 | `link` | Link budget and path loss | Done |
-| `calibration` | Measured TX power offset and cable losses (for example against an SDR) | Planned |
+| `calibration` | TX power, cable loss, RSSI offset and measured sensitivity from bench data | Done on synthetic data; needs a real bench |
 | `preprocess` | RSSI correction, 40λ averaging, environment classification | RSSI correction and averaging done |
 | `environment` | Building footprints (OSM): built fraction, mean height, Hata class | Done (heuristic thresholds) |
 | `compare` | Models evaluated per environment class | Done, in the report with `--buildings` |

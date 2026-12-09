@@ -11,6 +11,7 @@ from typing import Never
 
 import polars as pl
 
+from pathscope.calibration import fit_power_calibration, sensitivity_table
 from pathscope.environment import add_environment, fetch_buildings
 from pathscope.ingest import CampaignData, load_campaign
 from pathscope.pdr import pdr_by_distance, pdr_range_m
@@ -38,6 +39,30 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
     yaml_path = generate_campaign(args.directory, seed=args.seed, sigma_db=args.sigma_db)
     print(yaml_path)
+    return 0
+
+
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+    table = pl.read_csv(args.file)
+    if args.kind == "sensitivity":
+        results = sensitivity_table(table, target_pdr=args.target_pdr)
+        for r in results:
+            print(
+                f"SF{r.sf}: {r.power_dbm:.1f} dBm (95% CI {r.ci_low_dbm:.1f} to "
+                f"{r.ci_high_dbm:.1f}), transition width {r.width_db:.1f} dB"
+            )
+        flags = " ".join(f"{r.sf}={r.power_dbm:.1f}" for r in results)
+        print(f"\nfor fit/report: --sensitivity {flags}")
+    else:
+        if not {"setpoint_dbm", "measured_dbm"} <= set(table.columns):
+            raise ValueError("the file needs the columns setpoint_dbm and measured_dbm")
+        cal = fit_power_calibration(table["setpoint_dbm"], table["measured_dbm"])
+        print(
+            f"measured = {cal.slope:.4f} * setpoint + {cal.offset_db:.2f} dB "
+            f"(residual {cal.residual_std_db:.2f} dB, {cal.n} points)"
+        )
+        if abs(cal.slope - 1) > 0.05:
+            print("warning: the slope is not close to 1; an offset alone does not describe it")
     return 0
 
 
@@ -192,6 +217,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--seed", type=int, default=0)
     sp.add_argument("--sigma-db", type=float, default=4.0, help="shadowing (default 4)")
     sp.set_defaults(func=_cmd_demo)
+
+    sp = sub.add_parser("calibrate", help="calibration from bench measurements (CSV)")
+    sp.add_argument("kind", choices=["sensitivity", "power"])
+    sp.add_argument(
+        "file",
+        type=Path,
+        help="sensitivity: sf,power_dbm,sent,received; power: setpoint_dbm,measured_dbm",
+    )
+    sp.add_argument("--target-pdr", type=float, default=0.5, help="default 0.5 (see docs)")
+    sp.set_defaults(func=_cmd_calibrate)
 
     add("check", "validate a campaign and print a summary").set_defaults(func=_cmd_check)
 

@@ -21,6 +21,7 @@ PathScope analyzes path loss measurement campaigns for LoRa and other sub-GHz li
 | [`environment`](modules/environment.md) | Building footprints and environment classes |
 | [`compare`](modules/compare.md) | Models evaluated per environment class |
 | [`terrain`](modules/terrain.md) | Terrain line of sight and Fresnel clearance |
+| [`calibration`](modules/calibration.md) | Power, cable, RSSI and sensitivity from bench measurements |
 | [`report`](modules/report.md) | Figures, tables and GeoPackage |
 | [`cli`](modules/cli.md) | Command line |
 

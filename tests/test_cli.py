@@ -114,3 +114,29 @@ def test_demo_writes_a_campaign_that_loads(
     assert main(["demo", str(tmp_path / "d"), "--seed", "3"]) == 0
     capsys.readouterr()
     assert main(["check", str(tmp_path / "d" / "campaign.yaml")]) == 0
+
+
+def test_calibrate_sensitivity_prints_flags(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    lines = ["sf,power_dbm,sent,received"]
+    for p in np.arange(-131.0, -115.0, 1.0):
+        k = rng.binomial(100, 1 / (1 + np.exp(-(p + 123.0) / 0.8)))
+        lines.append(f"7,{p},100,{k}")
+    f = tmp_path / "sweep.csv"
+    f.write_text("\n".join(lines))
+    assert main(["calibrate", "sensitivity", str(f)]) == 0
+    out = capsys.readouterr().out
+    assert "--sensitivity 7=-12" in out
+
+
+def test_calibrate_power_and_bad_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    f = tmp_path / "p.csv"
+    f.write_text("setpoint_dbm,measured_dbm\n2,1\n8,7\n14,13\n20,19\n")
+    assert main(["calibrate", "power", str(f)]) == 0
+    assert "measured = 1.0000 * setpoint + -1.00 dB" in capsys.readouterr().out
+    f.write_text("a,b\n1,2\n")
+    assert main(["calibrate", "power", str(f)]) == 1

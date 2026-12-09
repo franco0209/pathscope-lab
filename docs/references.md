@@ -67,6 +67,7 @@ document that is usually cited for them. They are marked in the code and in the 
 | Urban / suburban / open thresholds on the built fraction (0.20, 0.05) | `environment.classify_environment` | None: they are a project choice. Justify or change them |
 | Mapping of the OSM class to Hata, COST-231 and P1411 scenarios | `compare` | A justification in the paper |
 | "Fresnel ratio >= 0.6" as a clear-path criterion | `terrain` | A source for the criterion you adopt |
+| Sensitivity measured at PDR 50 % versus datasheet values at 1 % / 10 % PER | `calibration.sensitivity_from_sweep` | A decision, stated in the paper; see the `calibration` page |
 | Bibliographic details of [Hata1980] (IEEE Trans. Veh. Technol., vol. VT-29, 1980) | This page | Confirm volume, number and pages |
 
 If you find a value that is wrong or a better source, please open an issue.
