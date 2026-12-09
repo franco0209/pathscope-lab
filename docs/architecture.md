@@ -22,7 +22,8 @@ src/pathscope/
 ├── ingest.py            Load, validate and join a campaign
 ├── link.py              Link budget and path loss
 ├── preprocess.py        RSSI correction and spatial averaging
-├── fit.py               Log-distance least squares fit
+├── fit.py               Log-distance least squares and censored (Tobit) fit
+├── evaluate.py          Model comparison and spatial cross-validation
 ├── synthetic.py         Synthetic data and synthetic campaigns
 └── models/
     ├── __init__.py

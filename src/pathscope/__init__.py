@@ -1,5 +1,16 @@
 """PathScope: analysis of path loss measurement campaigns."""
 
+from pathscope.evaluate import (
+    CrossValidationResult,
+    Metrics,
+    censored_bias_sigma,
+    cross_validate_log_distance,
+    evaluate_models,
+    evaluate_packets,
+    group_kfold,
+    metrics,
+    spatial_blocks,
+)
 from pathscope.fit import (
     CensoredFit,
     LogDistanceFit,
@@ -11,6 +22,7 @@ from pathscope.ingest import CampaignData, load_campaign
 from pathscope.link import LinkBudget, add_max_path_loss, add_path_loss
 from pathscope.models import (
     CostWalfischIkegami,
+    FittedLogDistance,
     FreeSpace,
     OkumuraHata,
     OutOfValidityRangeWarning,
@@ -26,6 +38,9 @@ __all__ = [
     "Campaign",
     "CensoredFit",
     "CostWalfischIkegami",
+    "CrossValidationResult",
+    "FittedLogDistance",
+    "Metrics",
     "CampaignData",
     "DataValidationError",
     "FreeSpace",
@@ -40,6 +55,13 @@ __all__ = [
     "__version__",
     "add_max_path_loss",
     "add_path_loss",
+    "censored_bias_sigma",
+    "cross_validate_log_distance",
+    "evaluate_models",
+    "evaluate_packets",
+    "group_kfold",
+    "metrics",
+    "spatial_blocks",
     "censored_arrays",
     "fit_censored_log_distance",
     "fit_log_distance",

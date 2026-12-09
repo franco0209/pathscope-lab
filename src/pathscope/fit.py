@@ -87,26 +87,26 @@ def fit_log_distance(
 # well conditioned; PL0 = a - n·mean(x) is recovered afterwards.
 
 
-def _negloglik(
-    theta: NDArray[np.float64],
-    xc: NDArray[np.float64],
+def censored_terms(
+    mu: NDArray[np.float64],
     y: NDArray[np.float64],
     cens: NDArray[np.bool_],
-) -> tuple[float, NDArray[np.float64]]:
-    """Negative log-likelihood and its gradient.
+    s: float,
+) -> tuple[float, NDArray[np.float64], NDArray[np.float64]]:
+    """Log-likelihood of right-censored normal data and its derivatives.
+
+    ``mu`` is the mean of every packet and ``s = log(sigma)``. Returns the total log-likelihood
+    and, per packet, the derivatives with respect to ``mu`` and to ``s``.
 
     Observed packet:  density     phi(z)/sigma,           z = (y - mu)/sigma
     Lost packet:      probability P(PL > c) = Phi(-z_c),   z_c = (c - mu)/sigma
     """
-    a, n, s = theta
     sigma = np.exp(s)
-    z = (y - (a + n * xc)) / sigma
-
+    z = (y - mu) / sigma
     obs = ~cens
-    ll = np.sum(-s - 0.5 * z[obs] ** 2 - 0.5 * np.log(2 * np.pi))
-    ll += np.sum(log_ndtr(-z[cens]))
+    ll = float(np.sum(-s - 0.5 * z[obs] ** 2 - 0.5 * np.log(2 * np.pi)))
+    ll += float(np.sum(log_ndtr(-z[cens])))
 
-    # d(loglik)/d(mu) and d(loglik)/d(s)
     dmu = np.zeros_like(z)
     ds = np.zeros_like(z)
     dmu[obs] = z[obs] / sigma
@@ -115,8 +115,20 @@ def _negloglik(
     lam = np.exp(-0.5 * zc**2 - 0.5 * np.log(2 * np.pi) - log_ndtr(-zc))  # inverse Mills ratio
     dmu[cens] = lam / sigma
     ds[cens] = lam * zc
+    return ll, dmu, ds
+
+
+def _negloglik(
+    theta: NDArray[np.float64],
+    xc: NDArray[np.float64],
+    y: NDArray[np.float64],
+    cens: NDArray[np.bool_],
+) -> tuple[float, NDArray[np.float64]]:
+    """Negative log-likelihood of the log-distance model and its gradient."""
+    a, n, s = theta
+    ll, dmu, ds = censored_terms(a + n * xc, y, cens, float(s))
     grad = np.array([dmu.sum(), (dmu * xc).sum(), ds.sum()])
-    return float(-ll), -grad
+    return -ll, -grad
 
 
 def _hessian(

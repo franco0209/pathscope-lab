@@ -28,6 +28,8 @@ Implemented:
 - Link budget and path loss.
 - RSSI correction for low-SNR packets (four methods) and path loss averaging over windows of
   distance travelled, in the linear power domain.
+- Model comparison (RMSE, bias) that uses the lost packets, which the naive comparison ignores,
+  and spatial cross-validation of the fitted model by blocks.
 - Path loss models with a declared range of validity that warn when exceeded: free space,
   Okumura-Hata, COST-231 Walfisch-Ikegami, 3GPP UMi and ITU-R P.1411.
 - Log-distance model fitted by ordinary least squares or by **censored (Tobit) maximum

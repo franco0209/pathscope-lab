@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 - `load_campaign`: validation with file, line and column in every error, packet matching by
   sequence number, and receiver position interpolated from the GPS track.
 - `LinkBudget` and `add_path_loss`.
+- `evaluate` module: `metrics`, `censored_bias_sigma`, `evaluate_models`, `evaluate_packets`,
+  `spatial_blocks`, `group_kfold` and `cross_validate_log_distance`; `FittedLogDistance` model.
 - `OkumuraHata`, `CostWalfischIkegami`, `UMiStreetCanyon`, `P1411SiteGeneral` and
   `P1411StreetCanyonLoS` models and the `PathLossModel`
   interface: every model declares its range of validity and emits `OutOfValidityRangeWarning`

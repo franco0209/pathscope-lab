@@ -41,6 +41,7 @@ Full references, and what was and was not checked against the original documents
 | Okumura-Hata | `OkumuraHata` | 150–1500 MHz, 1–20 km, base 30–200 m, mobile 1–10 m | Formulas checked against published web sources (not against Hata's paper) |
 | COST-231 Walfisch-Ikegami | `CostWalfischIkegami` | 800–2000 MHz, 20 m–5 km, base 4–50 m, mobile 1–3 m | Every formula and range checked against the COST 231 Final Report, section 4.4 |
 | 3GPP UMi street canyon | `UMiStreetCanyon` | 0.5–100 GHz, 10 m–5 km, base 10 m, mobile 1.5–22.5 m | Formulas checked against 3GPP TR 38.901 Table 7.4.1-1 |
+| Fitted log-distance | `FittedLogDistance` | The distance range of the data it was fitted with (optional) | Not applicable: it is a fit |
 | ITU-R P.1411 site-general | `P1411SiteGeneral` | Per scenario (Table 4); both antennas below the roofs | Coefficients checked against Rec. ITU-R P.1411-13, section 4.1.1 |
 | ITU-R P.1411 street canyon LoS | `P1411StreetCanyonLoS` | UHF, 300–3000 MHz | Equations 2 to 6 checked against Rec. ITU-R P.1411-13, section 4.1.2 |
 
@@ -48,6 +49,14 @@ Full references, and what was and was not checked against the original documents
 
 `PL = 32.44 + 20·log10(d_km) + 20·log10(f_MHz)`. Doubling the distance adds 6.02 dB. It is the
 reference lower bound.
+
+### Fitted log-distance
+
+`FittedLogDistance(fit, d_range_m=None)` presents the result of `fit_log_distance` or
+`fit_censored_log_distance` as one more model, so it can be compared with the others in
+[`evaluate`](evaluate.md). If the distance range of the fitted data is given, using it beyond that
+range emits `OutOfValidityRangeWarning`: a fitted line says nothing about where it was not
+measured. `shadow_sigma_db` returns the fitted σ.
 
 ### Okumura-Hata
 
