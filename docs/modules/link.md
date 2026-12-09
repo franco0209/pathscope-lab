@@ -34,8 +34,8 @@ Adds the path loss column. Rows without received power get null.
 
 > **Caution.** The default column is the raw chip RSSI. At low SNR (typically below 0 dB, which
 > happens with high spreading factors) the packet RSSI includes noise power and the path loss is
-> underestimated. The preprocessing module (planned) will provide a corrected power column to pass
-> as `rx_power_col`.
+> underestimated. [`preprocess.correct_rssi`](preprocess.md) provides a corrected power column to pass as
+> `rx_power_col`.
 
 ## Limitations
 

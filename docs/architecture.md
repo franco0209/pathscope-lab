@@ -21,6 +21,7 @@ src/pathscope/
 ├── schema.py            Campaign config and CSV schemas, validation errors
 ├── ingest.py            Load, validate and join a campaign
 ├── link.py              Link budget and path loss
+├── preprocess.py        RSSI correction and spatial averaging
 ├── fit.py               Log-distance least squares fit
 ├── synthetic.py         Synthetic data and synthetic campaigns
 └── models/

@@ -26,13 +26,15 @@ Implemented:
   error, matches sent and received packets by sequence number, keeps lost packets, and
   interpolates the receiver position from the GPS track ([format](docs/data-format.md)).
 - Link budget and path loss.
+- RSSI correction for low-SNR packets (four methods) and path loss averaging over windows of
+  distance travelled, in the linear power domain.
 - Free-space path loss model.
 - Log-distance model fitted by ordinary least squares (PL₀, exponent *n*, shadowing σ).
 - Synthetic data generator, including complete synthetic campaigns with realistic censoring, used
   to validate the pipeline without hardware.
 
-Planned (see the [roadmap](docs/roadmap.md)): RSSI correction,
-link budget calibration, 40λ spatial averaging, terrain and line-of-sight analysis, censored
+Planned (see the [roadmap](docs/roadmap.md)): link budget calibration,
+environment classification, terrain and line-of-sight analysis, censored
 (Tobit) regression, empirical models with validity checks, spatial cross-validation, reporting,
 CLI, API and UI.
 
@@ -71,8 +73,8 @@ print(f"n = {fit.n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} d
 
 The synthetic truth is n = 2.9, PL₀ = 31.5 dB, σ = 4 dB. The route is kept to 2 km on purpose: at
 longer range the chip RSSI of low-SNR packets is dominated by noise and plain least squares is
-biased. Correcting that (RSSI correction and censored regression) is the next step on the
-[roadmap](docs/roadmap.md).
+biased. `pathscope.preprocess.correct_rssi` fixes the RSSI part, and a censored regression for the
+lost packets is next on the [roadmap](docs/roadmap.md).
 
 ## Documentation
 

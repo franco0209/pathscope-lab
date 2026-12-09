@@ -12,7 +12,7 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `schema` / `ingest` | Campaign configuration and CSV schemas, validation, GPS join | Done |
 | `link` | Link budget and path loss | Done |
 | `calibration` | Measured TX power offset and cable losses (for example against an SDR) | Planned |
-| `preprocess` | RSSI correction, 40λ averaging, environment classification | Planned |
+| `preprocess` | RSSI correction, 40λ averaging, environment classification | RSSI correction and averaging done; environment classification planned |
 | `terrain` | Elevation profiles, line of sight, Fresnel clearance | Planned |
 | `evaluate` | RMSE, MAE, bias, spatial cross-validation, packet delivery ratio | Planned |
 | `report` | IEEE-style figures, GeoPackage and table export | Planned |
