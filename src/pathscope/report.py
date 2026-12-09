@@ -19,6 +19,7 @@ import numpy as np
 import polars as pl
 from matplotlib.figure import Figure
 
+from pathscope.environment import Buildings
 from pathscope.models.base import PathLossModel
 from pathscope.preprocess import RssiMethod
 
@@ -230,6 +231,9 @@ def build_report(
     sensitivity_dbm: Mapping[int, float] | None = None,
     bin_m: float = 500.0,
     formats: tuple[str, ...] = ("pdf", "png"),
+    buildings: Buildings | None = None,
+    street_width_m: float = 20.0,
+    building_separation_m: float = 40.0,
 ) -> list[Path]:
     """Run the standard analysis and write every figure and table into ``out_dir``.
 
@@ -285,6 +289,31 @@ def build_report(
         tex_path.write_text(to_latex(table, caption=cap, label=f"tab:{name[6:]}"), encoding="utf-8")
         written += [csv_path, tex_path]
 
+    skipped: list[str] = []
+    if buildings is not None:
+        from pathscope.compare import evaluate_by_environment
+        from pathscope.environment import add_environment
+
+        p = add_environment(p, buildings)
+        cmp = evaluate_by_environment(
+            p,
+            data.campaign,
+            street_width_m=street_width_m,
+            building_separation_m=building_separation_m,
+        )
+        skipped = cmp.skipped
+        table = cmp.table
+        csv_path, tex_path = (
+            out / "table_models_by_environment.csv",
+            out / "table_models_by_environment.tex",
+        )
+        table.write_csv(csv_path)
+        tex_path.write_text(
+            to_latex(table, caption="Models by environment class", label="tab:models_env"),
+            encoding="utf-8",
+        )
+        written += [csv_path, tex_path]
+
     written.append(export_geopackage(p, out / "packets.gpkg"))
     summary = {
         "campaign": data.campaign.name,
@@ -294,6 +323,7 @@ def build_report(
         "rssi_method": rssi_method,
         "sensitivity_dbm": dict(sensitivity_dbm) if sensitivity_dbm else "default (unverified)",
         "censored_fit": {"pl0_db": tobit.pl0_db, "n": tobit.n, "sigma_db": tobit.sigma_db},
+        "environment_notes": skipped,
         "ols_fit": {"pl0_db": ols.pl0_db, "n": ols.n, "sigma_db": ols.sigma_db},
     }
     summary_path = out / "summary.json"

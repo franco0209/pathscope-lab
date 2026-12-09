@@ -120,12 +120,22 @@ def _no_file(path: Path) -> Never:
 
 
 def _cmd_report(args: argparse.Namespace) -> int:
+    buildings = None
+    if args.buildings:
+        buildings = (
+            fetch_buildings(0, 0, 0, 0, args.buildings)
+            if args.buildings.is_file()
+            else _no_file(args.buildings)
+        )
     files = build_report(
         args.campaign,
         args.output,
         rssi_method=args.rssi_method,
         sensitivity_dbm=parse_sensitivity(args.sensitivity),
         bin_m=args.bin_m,
+        buildings=buildings,
+        street_width_m=args.street_width_m,
+        building_separation_m=args.building_separation_m,
     )
     for f in files:
         print(f)
@@ -184,6 +194,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="power_subtraction",
     )
     sp.add_argument("--sensitivity", nargs="+", metavar="SF=dBm")
+    sp.add_argument(
+        "--buildings", type=Path, help="Overpass JSON file: adds the by-environment table"
+    )
+    sp.add_argument("--street-width-m", type=float, default=20.0, help="COST-231 WI w")
+    sp.add_argument("--building-separation-m", type=float, default=40.0, help="COST-231 WI b")
     sp.set_defaults(func=_cmd_report)
     return parser
 
