@@ -8,7 +8,7 @@ given distance.
 ```python
 from pathscope import FreeSpace
 
-FreeSpace(freq_mhz=915.0).predict(1000.0)   # 91.67 dB
+FreeSpace(freq_mhz=915.0).predict(1000.0)  # 91.67 dB
 ```
 
 Free-space path loss (Friis):

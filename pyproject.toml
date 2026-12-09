@@ -8,6 +8,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.0",
+    "polars>=2.2.0",
+    "pydantic>=2.14.4",
+    "pyproj>=3.8.0",
+    "pyyaml>=6.0.4",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]
@@ -15,6 +20,7 @@ dev = [
     "mypy>=1.11",
     "pytest>=8.3",
     "ruff>=0.6",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [build-system]

@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Campaign data format (`campaign.yaml` plus three CSV files), documented in `docs/data-format.md`.
+- `load_campaign`: validation with file, line and column in every error, packet matching by
+  sequence number, and receiver position interpolated from the GPS track.
+- `LinkBudget` and `add_path_loss`.
+- `pathscope.synthetic.generate_campaign`: complete synthetic campaigns with realistic censoring.
 - MIT license.
 - Project skeleton (uv, `src/` layout, Ruff, mypy strict, pytest, GitHub Actions CI).
 - `FreeSpace` path loss model.

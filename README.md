@@ -22,11 +22,16 @@ already cover that. PathScope covers the path from measurements to calibrated mo
 
 Implemented:
 
+- Campaign data format and loader: validates the CSV files with file, line and column in every
+  error, matches sent and received packets by sequence number, keeps lost packets, and
+  interpolates the receiver position from the GPS track ([format](docs/data-format.md)).
+- Link budget and path loss.
 - Free-space path loss model.
 - Log-distance model fitted by ordinary least squares (PL₀, exponent *n*, shadowing σ).
-- Synthetic data generator with known parameters, used to validate fitting procedures.
+- Synthetic data generator, including complete synthetic campaigns with realistic censoring, used
+  to validate the pipeline without hardware.
 
-Planned (see the [roadmap](docs/roadmap.md)): campaign data schema and import, RSSI correction,
+Planned (see the [roadmap](docs/roadmap.md)): RSSI correction,
 link budget calibration, 40λ spatial averaging, terrain and line-of-sight analysis, censored
 (Tobit) regression, empirical models with validity checks, spatial cross-validation, reporting,
 CLI, API and UI.
@@ -45,21 +50,29 @@ uv sync
 ## Quick start
 
 ```python
-from pathscope import FreeSpace, fit_log_distance
-from pathscope.synthetic import generate_log_distance
+import polars as pl
 
-# Simulate a measurement campaign with known parameters.
-distance_m, path_loss_db = generate_log_distance(
-    n_samples=5_000, pl0_db=31.5, n=2.9, sigma_db=6.0, seed=42
-)
+from pathscope import LinkBudget, add_path_loss, fit_log_distance, load_campaign
+from pathscope.synthetic import generate_campaign
 
-# Recover the parameters.
-fit = fit_log_distance(distance_m, path_loss_db)
+# Write a synthetic campaign (with real data, point to your own campaign.yaml).
+campaign_yaml = generate_campaign("demo-campaign", n=2.9, sigma_db=4.0, end_distance_m=2000, seed=1)
+
+data = load_campaign(campaign_yaml)
+print(f"{data.n_received} of {data.n_sent} packets received")
+
+# Path loss of the received packets with the longest spreading factor.
+packets = add_path_loss(data.packets, LinkBudget.from_campaign(data.campaign))
+rx = packets.filter(pl.col("received") & (pl.col("sf") == 12))
+
+fit = fit_log_distance(rx["distance_m"].to_numpy(), rx["path_loss_db"].to_numpy())
 print(f"n = {fit.n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} dB")
-
-# Compare against free space at 915 MHz.
-print(FreeSpace(freq_mhz=915.0).predict(1000.0))  # ~91.67 dB
 ```
+
+The synthetic truth is n = 2.9, PL₀ = 31.5 dB, σ = 4 dB. The route is kept to 2 km on purpose: at
+longer range the chip RSSI of low-SNR packets is dominated by noise and plain least squares is
+biased. Correcting that (RSSI correction and censored regression) is the next step on the
+[roadmap](docs/roadmap.md).
 
 ## Documentation
 

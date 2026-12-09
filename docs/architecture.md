@@ -18,8 +18,11 @@
 ```
 src/pathscope/
 ├── __init__.py          Public API
+├── schema.py            Campaign config and CSV schemas, validation errors
+├── ingest.py            Load, validate and join a campaign
+├── link.py              Link budget and path loss
 ├── fit.py               Log-distance least squares fit
-├── synthetic.py         Synthetic data generator
+├── synthetic.py         Synthetic data and synthetic campaigns
 └── models/
     ├── __init__.py
     └── free_space.py    Free-space path loss
