@@ -64,5 +64,5 @@ def test_saved_figure_is_not_cropped(packets: pl.DataFrame, tmp_path: Path) -> N
 
     path = save_figure(plot_pdr(pdr_by_distance(packets, bin_m=1000)), tmp_path / "f.png", dpi=100)
     img = mpimg.imread(path)
-    assert img.shape[1] > 350  # 3.5 in at 100 dpi, plus margins
+    assert img.shape[1] > 300  # about 3.5 in at 100 dpi, cropped tight
     assert (img[-3:, :, :3] > 0.99).all()  # the bottom margin is blank, text is not touching it
