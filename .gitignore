@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 dist/
 data/raw/
+
+# Output of the tutorial commands
+demo-campaign/
+report/
