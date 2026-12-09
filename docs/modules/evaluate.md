@@ -4,9 +4,15 @@ Comparing models with measurements, and validating fitted models honestly.
 
 ```python
 from pathscope import (
-    FittedLogDistance, FreeSpace, OkumuraHata, UMiStreetCanyon,
-    censored_arrays, cross_validate_log_distance, evaluate_packets,
-    fit_censored_log_distance, spatial_blocks,
+    FittedLogDistance,
+    FreeSpace,
+    OkumuraHata,
+    UMiStreetCanyon,
+    censored_arrays,
+    cross_validate_log_distance,
+    evaluate_packets,
+    fit_censored_log_distance,
+    spatial_blocks,
 )
 
 # `packets` comes from load_campaign, correct_rssi, add_path_loss and add_max_path_loss
@@ -17,7 +23,7 @@ models = {
     "Okumura-Hata": OkumuraHata(915.0, 15.0, 1.5),
     "3GPP UMi NLOS": UMiStreetCanyon(915.0),
 }
-table = evaluate_packets(models, packets)          # one row per model, sorted by RMSE
+table = evaluate_packets(models, packets)  # one row per model, sorted by RMSE
 
 blocks = spatial_blocks(packets.filter(pl.col("has_position")), block_m=500.0)
 cv = cross_validate_log_distance(*censored_arrays(packets), blocks, n_splits=5)

@@ -31,6 +31,7 @@ from pathscope.models import (
     PathLossModel,
     UMiStreetCanyon,
 )
+from pathscope.pdr import pdr_by_distance, pdr_range_m, wilson_interval
 from pathscope.schema import Campaign, DataValidationError
 
 __version__ = "0.1.0"
@@ -66,4 +67,7 @@ __all__ = [
     "fit_censored_log_distance",
     "fit_log_distance",
     "load_campaign",
+    "pdr_by_distance",
+    "pdr_range_m",
+    "wilson_interval",
 ]
