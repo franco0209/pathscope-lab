@@ -3,6 +3,8 @@ name = "pathscope"
 version = "0.1.0"
 description = "Rigorous, reproducible analysis of path loss measurement campaigns for LoRa and other sub-GHz links."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.0",

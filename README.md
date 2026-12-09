@@ -82,4 +82,4 @@ CI runs all three on Linux, Windows and macOS. See [CONTRIBUTING.md](CONTRIBUTIN
 
 ## License
 
-A license has not been chosen yet. Until one is added, all rights are reserved.
+Released under the [MIT License](LICENSE).

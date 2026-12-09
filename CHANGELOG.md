@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- MIT license.
 - Project skeleton (uv, `src/` layout, Ruff, mypy strict, pytest, GitHub Actions CI).
 - `FreeSpace` path loss model.
 - `fit_log_distance`: least squares fit of the log-distance model.
