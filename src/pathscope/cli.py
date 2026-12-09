@@ -7,9 +7,11 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Never
 
 import polars as pl
 
+from pathscope.environment import add_environment, fetch_buildings
 from pathscope.ingest import CampaignData, load_campaign
 from pathscope.pdr import pdr_by_distance, pdr_range_m
 from pathscope.pipeline import fit_both, parse_sensitivity, prepare_packets
@@ -78,6 +80,45 @@ def _cmd_fit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_environment(args: argparse.Namespace) -> int:
+    data = load_campaign(args.campaign)
+    p = data.packets.filter(pl.col("has_position"))
+    cache: Path = args.buildings
+    if args.fetch:
+        pad = args.pad_m / 111_000.0
+        buildings = fetch_buildings(
+            float(p["lat"].min()) - pad,  # type: ignore[arg-type]
+            float(p["lon"].min()) - pad,  # type: ignore[arg-type]
+            float(p["lat"].max()) + pad,  # type: ignore[arg-type]
+            float(p["lon"].max()) + pad,  # type: ignore[arg-type]
+            cache,
+        )
+    else:
+        buildings = fetch_buildings(0, 0, 0, 0, cache) if cache.is_file() else _no_file(cache)
+    env = add_environment(data.packets, buildings, radius_m=args.radius_m)
+    summary = (
+        env.filter(pl.col("has_position"))
+        .group_by("environment")
+        .agg(
+            pl.len().alias("n_packets"),
+            pl.col("mean_height_m").mean().alias("mean_height_m"),
+            pl.col("height_known_fraction").mean().alias("height_known_fraction"),
+        )
+        .sort("environment")
+    )
+    print(f"{len(buildings)} buildings, radius {args.radius_m:g} m")
+    with pl.Config(tbl_rows=20):
+        print(summary)
+    if args.output:
+        env.write_csv(args.output)
+        print(f"wrote {args.output}")
+    return 0
+
+
+def _no_file(path: Path) -> Never:
+    raise ValueError(f"{path} not found; download it with --fetch")
+
+
 def _cmd_report(args: argparse.Namespace) -> int:
     files = build_report(
         args.campaign,
@@ -121,6 +162,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--sensitivity", nargs="+", metavar="SF=dBm", help="receiver sensitivity per SF"
     )
     sp.set_defaults(func=_cmd_fit)
+
+    sp = add("environment", "classify packet positions from OSM building footprints")
+    sp.add_argument("--buildings", type=Path, required=True, help="Overpass JSON file (cache)")
+    sp.add_argument(
+        "--fetch", action="store_true", help="download it first (sends the area to Overpass)"
+    )
+    sp.add_argument(
+        "--pad-m", type=float, default=300.0, help="margin around the route for --fetch"
+    )
+    sp.add_argument("--radius-m", type=float, default=100.0, help="circle radius (default 100)")
+    sp.add_argument("-o", "--output", type=Path, help="write the packets with environment to CSV")
+    sp.set_defaults(func=_cmd_environment)
 
     sp = add("report", "write all figures, tables and a GeoPackage into a folder")
     sp.add_argument("-o", "--output", type=Path, required=True, help="output folder")

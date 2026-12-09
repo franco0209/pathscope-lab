@@ -52,3 +52,38 @@ def test_pdr_prints_table_with_legacy_console_encoding(
     assert main(["pdr", str(campaign), "--bin-m", "2000"]) == 0
     sys.stdout.flush()
     assert b"range at PDR" in buf.getvalue()
+
+
+def test_environment_from_local_buildings_file(
+    campaign: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import json
+
+    from pathscope import load_campaign
+
+    d = load_campaign(campaign)
+    tx = d.campaign.transmitter
+    h = 0.0004  # about 40 m: a building next to the transmitter
+    ring = [(tx.lon + dx, tx.lat + dy) for dx, dy in [(-h, -h), (h, -h), (h, h), (-h, h), (-h, -h)]]
+    payload = {
+        "elements": [
+            {
+                "type": "way",
+                "tags": {"building": "yes", "height": "9"},
+                "geometry": [{"lon": x, "lat": y} for x, y in ring],
+            }
+        ]
+    }
+    f = tmp_path / "osm.json"
+    f.write_text(json.dumps(payload))
+    out = tmp_path / "env.csv"
+    assert main(["environment", str(campaign), "--buildings", str(f), "-o", str(out)]) == 0
+    assert "1 buildings" in capsys.readouterr().out
+    assert "environment" in out.read_text().splitlines()[0]
+
+
+def test_environment_without_file_is_a_clean_error(
+    campaign: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["environment", str(campaign), "--buildings", str(tmp_path / "x.json")]) == 1
+    assert "--fetch" in capsys.readouterr().err
