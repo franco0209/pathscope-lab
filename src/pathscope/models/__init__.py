@@ -1,1 +1,1 @@
-"""Modelos de pérdida de trayecto. Cada modelo declara su rango de validez."""
+"""Path loss models. Each model declares its range of validity."""

@@ -1,7 +1,7 @@
 [project]
 name = "pathscope"
 version = "0.1.0"
-description = "Análisis riguroso y reproducible de campañas de medición de pérdida de trayecto (LoRa y otros enlaces sub-GHz)."
+description = "Rigorous, reproducible analysis of path loss measurement campaigns for LoRa and other sub-GHz links."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

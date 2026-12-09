@@ -1,4 +1,4 @@
-"""PathScope: análisis de campañas de medición de pérdida de trayecto."""
+"""PathScope: analysis of path loss measurement campaigns."""
 
 from pathscope.fit import LogDistanceFit, fit_log_distance
 from pathscope.models.free_space import FreeSpace

@@ -1,0 +1,28 @@
+# Roadmap
+
+Modules are listed in the order in which they are planned. Nothing here is a commitment on dates.
+
+## Phase 1 — Core library
+
+| Module | Purpose | Status |
+|---|---|---|
+| `models` | Path loss models behind a common interface with validity ranges | Free space done |
+| `fit` | Log-distance fitting | OLS done; censored (Tobit) planned |
+| `synthetic` | Synthetic data for validation | Done |
+| `schema` / `ingest` | Campaign configuration and CSV schemas, validation, GPS join | Planned |
+| `calibration` | Link budget: TX power, antenna gains, cable losses | Planned |
+| `preprocess` | RSSI correction, 40λ averaging, environment classification | Planned |
+| `terrain` | Elevation profiles, line of sight, Fresnel clearance | Planned |
+| `evaluate` | RMSE, MAE, bias, spatial cross-validation, packet delivery ratio | Planned |
+| `report` | IEEE-style figures, GeoPackage and table export | Planned |
+
+Models planned behind the common interface: log-distance, Okumura-Hata, COST-231
+Walfisch-Ikegami, ITU-R P.1411, 3GPP UMi.
+
+## Phase 2 — Interfaces
+
+Command line interface, FastAPI service, and a React + TypeScript front end.
+
+## Phase 3 — Distribution
+
+Desktop packaging (Tauri) and an optionally hosted web version.

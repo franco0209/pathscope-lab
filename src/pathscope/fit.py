@@ -1,4 +1,4 @@
-"""Ajuste del modelo log-distancia por mínimos cuadrados.
+"""Ordinary least squares fit of the log-distance path loss model.
 
 PL(d) = PL0 + 10·n·log10(d/d0) + X_sigma
 """
@@ -27,18 +27,18 @@ class LogDistanceFit:
 def fit_log_distance(
     distance_m: ArrayLike, path_loss_db: ArrayLike, d0_m: float = 1.0
 ) -> LogDistanceFit:
-    """Ajusta PL0 y n por mínimos cuadrados; sigma es la desviación de los residuos."""
+    """Fit PL0 and n by least squares; sigma is the standard deviation of the residuals."""
     d = np.asarray(distance_m, dtype=np.float64)
     pl = np.asarray(path_loss_db, dtype=np.float64)
     if d.shape != pl.shape or d.ndim != 1:
-        raise ValueError("distance_m y path_loss_db deben ser vectores del mismo tamaño.")
+        raise ValueError("distance_m and path_loss_db must be 1-D arrays of the same length.")
     if d.size < 3:
-        raise ValueError("Se necesitan al menos 3 muestras.")
+        raise ValueError("At least 3 samples are required.")
     if np.any(d <= 0):
-        raise ValueError("Las distancias deben ser positivas.")
+        raise ValueError("Distances must be positive.")
     x = 10.0 * np.log10(d / d0_m)
     if np.ptp(x) == 0:
-        raise ValueError("Todas las distancias son iguales; no se puede ajustar n.")
+        raise ValueError("All distances are equal; n cannot be fitted.")
     slope, intercept = np.polyfit(x, pl, 1)
     residuals = pl - (intercept + slope * x)
     sigma = float(np.sqrt(np.sum(residuals**2) / (d.size - 2)))
