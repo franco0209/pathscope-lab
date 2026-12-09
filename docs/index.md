@@ -25,6 +25,7 @@ PathScope analyzes path loss measurement campaigns for LoRa and other sub-GHz li
 | [`report`](modules/report.md) | Figures, tables and GeoPackage |
 | [`cli`](modules/cli.md) | Command line |
 | [`api`](modules/api.md) | Local HTTP API (FastAPI) |
+| [`web`](modules/web.md) | Browser front end |
 
 Conventions used throughout:
 

@@ -44,7 +44,9 @@ already cover that. PathScope covers the path from measurements to calibrated mo
 - **Calibration** of power, cable loss, RSSI and receiver sensitivity from bench measurements.
 - **Local HTTP API** (`pathscope serve`, optional extra `api`) for a front end.
 
-Planned (see the [roadmap](docs/roadmap.md)): the web front end and a desktop app.
+- **Web interface** (`web/`): map, PDR, path loss and fit, served by `pathscope serve`.
+
+Planned (see the [roadmap](docs/roadmap.md)): environment, terrain and report in the interface, and a desktop app.
 
 ## Status and honest limits
 
@@ -93,6 +95,15 @@ print(
     f"n = {fit.n:.2f} ± {fit.std_err_n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} dB"
 )
 ```
+
+## Web interface
+
+```bash
+cd web && npm ci && npm run build && cd ..
+uv run pathscope serve --root demo-campaign/..      # a folder that contains campaigns
+```
+
+Open the printed address. See [web/README.md](web/README.md).
 
 ## Documentation
 

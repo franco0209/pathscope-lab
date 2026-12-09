@@ -110,3 +110,20 @@ def test_old_sessions_are_evicted(root: Path) -> None:
 def test_root_must_exist(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not a directory"):
         create_app(tmp_path / "missing")
+
+
+def test_path_loss_sensitivity_query(client: TestClient, sid: str) -> None:
+    r = client.get(
+        f"/api/campaigns/{sid}/path-loss", params={"sensitivity": "7:-123,9:-129,12:-137"}
+    ).json()
+    assert r["sensitivities"] == {"7": -123.0, "9": -129.0, "12": -137.0}
+    bad = client.get(f"/api/campaigns/{sid}/path-loss", params={"sensitivity": "x"})
+    assert bad.status_code == 422
+
+
+def test_serves_the_front_end_when_built(root: Path, tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<html>PathScope UI</html>")
+    c = TestClient(create_app(root, tmp_path))
+    assert "PathScope UI" in c.get("/").text
+    assert c.get("/api/health").json()["status"] == "ok"  # the API still wins
+    assert "PathScope UI" not in TestClient(create_app(root)).get("/").text

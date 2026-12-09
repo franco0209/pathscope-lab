@@ -7,7 +7,9 @@ pip install "pathscope[api]"            # or: uv sync --extra api
 pathscope serve --root my-campaigns --port 8000
 ```
 
-Interactive documentation is served at `http://127.0.0.1:8000/docs`.
+If the front end is built (`web/dist`, see [web](web.md)) it is served at `/` and
+`pathscope serve` prints that address; otherwise only the API is served. Interactive
+documentation is served at `http://127.0.0.1:8000/docs`.
 
 ## Safety
 
@@ -29,7 +31,7 @@ Interactive documentation is served at `http://127.0.0.1:8000/docs`.
 | `GET /api/campaigns/{id}/packets?max_points=2000` | positions as GeoJSON for a map, evenly thinned (`thinned` says if points were dropped) |
 | `GET /api/campaigns/{id}/pdr?bin_m=500&by_sf=true&threshold=0.9` | PDR bins with Wilson intervals and the range per SF (`null` = not observed) |
 | `POST /api/campaigns/{id}/fit` `{rssi_method, sensitivity_dbm, d0_m}` | censored and least-squares fits |
-| `GET /api/campaigns/{id}/path-loss?max_points=3000` | received path loss and the threshold of lost packets, for a scatter plot |
+| `GET /api/campaigns/{id}/path-loss?max_points=3000&sensitivity=7:-123,9:-129` | received path loss and the threshold of lost packets, for a scatter plot |
 
 `fit` returns a `warnings` list that says when the unverified default sensitivities were used;
 a front end must show it. `path-loss` currently always uses those defaults for the thresholds of

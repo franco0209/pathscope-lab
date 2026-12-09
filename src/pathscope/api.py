@@ -68,13 +68,32 @@ def _clean(v: Any) -> Any:
     return v
 
 
+def _parse_sensitivity_query(text: str | None) -> dict[int, float] | None:
+    """``"7:-123,9:-129"`` -> ``{7: -123.0, 9: -129.0}``."""
+    if not text:
+        return None
+    try:
+        return {int(a): float(b) for a, b in (kv.split(":") for kv in text.split(","))}
+    except ValueError as exc:
+        raise HTTPException(422, "sensitivity must look like 7:-123,9:-129") from exc
+
+
 def _json(d: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = _clean(d)
     return out
 
 
-def create_app(root: str | Path) -> FastAPI:
-    """Build the application. ``root`` is the only directory campaigns can be read from."""
+def default_web_dir() -> Path | None:
+    """The compiled front end of a source checkout (``web/dist``), if it was built."""
+    candidate = Path(__file__).resolve().parents[2] / "web" / "dist"
+    return candidate if (candidate / "index.html").is_file() else None
+
+
+def create_app(root: str | Path, web_dir: str | Path | None = None) -> FastAPI:
+    """Build the application. ``root`` is the only directory campaigns can be read from.
+
+    If ``web_dir`` holds a compiled front end (an ``index.html``), it is served at ``/``.
+    """
     root_dir = Path(root).resolve()
     if not root_dir.is_dir():
         raise ValueError(f"root {root_dir} is not a directory")
@@ -205,6 +224,7 @@ def create_app(root: str | Path) -> FastAPI:
                     "sigma_db": ols.sigma_db,
                 },
                 "d0_m": req.d0_m,
+                "sensitivities": "default (unverified)" if used_defaults else req.sensitivity_dbm,
                 "warnings": (
                     [
                         "Default receiver sensitivities are typical values, NOT verified against "
@@ -222,6 +242,7 @@ def create_app(root: str | Path) -> FastAPI:
     @app.get("/api/campaigns/{sid}/path-loss")
     def get_path_loss(
         sid: str,
+        sensitivity: str | None = None,
         rssi_method: Literal["raw", "snr_rule", "power_subtraction", "chip_signal"] = (
             "power_subtraction"
         ),
@@ -231,7 +252,8 @@ def create_app(root: str | Path) -> FastAPI:
         for a scatter plot. Evenly thinned to ``max_points`` per group."""
         if not 1 <= max_points <= MAX_POINTS:
             raise HTTPException(422, f"max_points must be between 1 and {MAX_POINTS}")
-        p = prepare_packets(session(sid).data, rssi_method, None, warn=False)
+        sens = _parse_sensitivity_query(sensitivity)
+        p = prepare_packets(session(sid).data, rssi_method, sens, warn=False)
         p = p.filter(pl.col("has_position"))
 
         def thin(df: pl.DataFrame) -> pl.DataFrame:
@@ -253,8 +275,13 @@ def create_app(root: str | Path) -> FastAPI:
                     "max_path_loss_db": lost["max_path_loss_db"].to_list(),
                     "sf": lost["sf"].to_list(),
                 },
-                "sensitivities": "default (unverified)",
+                "sensitivities": "default (unverified)" if sens is None else sens,
             }
         )
 
+    web = Path(web_dir) if web_dir is not None else None
+    if web is not None and (web / "index.html").is_file():
+        from fastapi.staticfiles import StaticFiles
+
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
     return app

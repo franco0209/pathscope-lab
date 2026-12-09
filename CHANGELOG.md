@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows
 - `terrain`: SRTM `.hgt` reader, terrain line of sight and first Fresnel zone clearance.
 - `pipeline.prepare_packets`, `fit_both`.
 - Local HTTP API (`pathscope.api`, optional extra `api`) and `pathscope serve`.
+- Web front end (`web/`): campaign overview with map, PDR, path loss and fit, data table.
 - Tutorial (`docs/tutorial.md`).
 - `calibration`: power, cable loss, RSSI and measured sensitivity from bench data; `pathscope calibrate`.
 - Campaign data format (`campaign.yaml` plus three CSV files), documented in `docs/data-format.md`.

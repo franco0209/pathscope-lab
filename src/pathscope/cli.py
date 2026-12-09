@@ -70,10 +70,17 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
 
-        from pathscope.api import create_app
+        from pathscope.api import create_app, default_web_dir
     except ImportError as exc:
         raise ValueError("the API needs extra packages: pip install 'pathscope[api]'") from exc
-    app = create_app(args.root)
+    web = args.web if args.web else default_web_dir()
+    app = create_app(args.root, web)
+    shown = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    print(
+        f"PathScope: http://{shown}:{args.port}/  (campaigns in {Path(args.root).resolve()})"
+        if web
+        else f"API only (no front end built): http://{shown}:{args.port}/docs"
+    )
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(
             "warning: the API has no authentication; do not expose it to a network", file=sys.stderr
@@ -246,6 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("serve", help="start the local HTTP API (needs pathscope[api])")
     sp.add_argument("--root", type=Path, default=Path("."), help="folder campaigns are read from")
+    sp.add_argument("--web", type=Path, help="compiled front end (default: web/dist if built)")
     sp.add_argument("--host", default="127.0.0.1")
     sp.add_argument("--port", type=int, default=8000)
     sp.set_defaults(func=_cmd_serve)
