@@ -152,3 +152,24 @@ def test_empty_required_cell(campaign_dir: Path) -> None:
     (campaign_dir / "rx_track.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
     with pytest.raises(DataValidationError, match="line 5, column 'lat': missing value"):
         load_campaign(campaign_dir / "campaign.yaml")
+
+
+def test_spreadsheet_formats_are_explained(tmp_path: Path) -> None:
+    from pathscope.ingest import _read_table
+    from pathscope.schema import TX_LOG_COLUMNS, DataValidationError
+
+    body = "seq,t_utc,sf,bw_khz,tx_power_dbm\n0,2026-01-15T14:03:22.250Z,7,125,14\n"
+    ok = {"bom": b"\xef\xbb\xbf" + body.encode(), "crlf": body.replace("\n", "\r\n").encode()}
+    for name, data in ok.items():
+        (tmp_path / f"{name}.csv").write_bytes(data)
+        assert _read_table(tmp_path / f"{name}.csv", TX_LOG_COLUMNS).height == 1, name
+
+    bad = {
+        "semi": (body.replace(",", ";").encode(), "semicolon"),
+        "tab": (body.replace(",", "\t").encode(), "tab"),
+        "utf16": (body.encode("utf-16"), "UTF-16"),
+    }
+    for name, (data, word) in bad.items():
+        (tmp_path / f"{name}.csv").write_bytes(data)
+        with pytest.raises(DataValidationError, match=word):
+            _read_table(tmp_path / f"{name}.csv", TX_LOG_COLUMNS)

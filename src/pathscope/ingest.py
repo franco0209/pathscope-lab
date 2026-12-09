@@ -97,11 +97,34 @@ def _parse(raw: pl.Expr, kind: str) -> pl.Expr:
             return text
 
 
+def _check_format(path: Path, source: str) -> None:
+    """Explain the two ways a spreadsheet commonly breaks the format, before polars does."""
+    with path.open("rb") as fh:
+        head = fh.read(4096)
+    if head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        raise DataValidationError(
+            source,
+            ["the file is UTF-16; save it as CSV UTF-8 (in Excel: 'CSV UTF-8 (comma delimited)')"],
+        )
+    first = head.split(b"\n", 1)[0].decode("utf-8", errors="replace")
+    if "," not in first and (";" in first or "\t" in first):
+        sep = "semicolon (;)" if ";" in first else "tab"
+        raise DataValidationError(
+            source,
+            [
+                f"the columns are separated by a {sep}; the format needs commas. Save as 'CSV "
+                "UTF-8 (comma delimited)', or set the spreadsheet's list separator to a comma. "
+                "Decimals must use a point."
+            ],
+        )
+
+
 def _read_table(path: Path, columns: tuple[Column, ...]) -> pl.DataFrame:
     """Read a CSV into typed columns, or raise ``DataValidationError`` listing every problem."""
     source = path.name
     if not path.is_file():
         raise DataValidationError(source, [f"file not found: {path}"])
+    _check_format(path, source)
     try:
         raw = pl.read_csv(path, infer_schema=False)
     except Exception as exc:  # polars raises several unrelated error types

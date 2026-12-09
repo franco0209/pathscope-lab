@@ -11,15 +11,22 @@ Meant to run on the user's own machine and feed a front end. Safety rules:
 
 from __future__ import annotations
 
+import json
+import os
+import re
+import shutil
+import threading
+import unicodedata
 import uuid
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import polars as pl
-from fastapi import FastAPI, HTTPException, Request
+import yaml
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -27,10 +34,29 @@ from pathscope.fit import censored_arrays
 from pathscope.ingest import CampaignData, load_campaign
 from pathscope.pdr import pdr_by_distance, pdr_range_m
 from pathscope.pipeline import fit_both, prepare_packets
-from pathscope.schema import DataValidationError
+from pathscope.schema import (
+    RX_PACKETS_COLUMNS,
+    RX_TRACK_COLUMNS,
+    TX_LOG_COLUMNS,
+    Campaign,
+    DataValidationError,
+)
 
 MAX_SESSIONS = 8
 MAX_POINTS = 5000
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+#: Sent by the front end on every request that changes something. A web page on another site
+#: cannot add a custom header without a CORS preflight, which this server never approves.
+WRITE_HEADER = "x-pathscope"
+_RESERVED = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
 
 
 @dataclass
@@ -78,6 +104,33 @@ def _parse_sensitivity_query(text: str | None) -> dict[int, float] | None:
         raise HTTPException(422, "sensitivity must look like 7:-123,9:-129") from exc
 
 
+def folder_name(name: str) -> str:
+    """A safe folder name from a campaign name: ``[a-z0-9_-]`` only, at most 60 characters.
+
+    Raises ``ValueError`` if nothing usable is left or the name is reserved on Windows.
+    """
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9_-]+", "-", ascii_name.lower()).strip("-_")[:60].strip("-_")
+    if not slug:
+        raise ValueError("the campaign name needs at least one letter or digit")
+    if slug in _RESERVED:
+        raise ValueError(f"'{slug}' is a reserved name; choose another")
+    return slug
+
+
+def _save_upload(upload: UploadFile, dest: Path) -> None:
+    """Copy an upload to ``dest``, refusing anything over ``MAX_UPLOAD_BYTES``."""
+    written = 0
+    with dest.open("wb") as out:
+        while chunk := upload.file.read(1024 * 1024):
+            written += len(chunk)
+            if written > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    413, f"{dest.name} is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB"
+                )
+            out.write(chunk)
+
+
 def _json(d: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = _clean(d)
     return out
@@ -89,7 +142,11 @@ def default_web_dir() -> Path | None:
     return candidate if (candidate / "index.html").is_file() else None
 
 
-def create_app(root: str | Path, web_dir: str | Path | None = None) -> FastAPI:
+def create_app(
+    root: str | Path,
+    web_dir: str | Path | None = None,
+    allowed_hosts: frozenset[str] = LOCAL_HOSTS,
+) -> FastAPI:
     """Build the application. ``root`` is the only directory campaigns can be read from.
 
     If ``web_dir`` holds a compiled front end (an ``index.html``), it is served at ``/``.
@@ -99,6 +156,23 @@ def create_app(root: str | Path, web_dir: str | Path | None = None) -> FastAPI:
         raise ValueError(f"root {root_dir} is not a directory")
     app = FastAPI(title="PathScope API", version="0.1.0")
     sessions: OrderedDict[str, _Session] = OrderedDict()
+    create_lock = threading.Lock()
+    staging_root = root_dir / ".staging"
+    shutil.rmtree(staging_root, ignore_errors=True)  # leftovers of an interrupted upload
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next: Any) -> Any:
+        # DNS rebinding: a hostile site resolving to 127.0.0.1 still sends its own Host.
+        if (request.url.hostname or "") not in allowed_hosts:
+            return JSONResponse(status_code=403, content={"detail": "host not allowed"})
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and request.headers.get(WRITE_HEADER) != "1"
+        ):
+            return JSONResponse(
+                status_code=403, content={"detail": f"missing the {WRITE_HEADER} header"}
+            )
+        return await call_next(request)
 
     @app.exception_handler(DataValidationError)
     async def _validation(_: Request, exc: DataValidationError) -> JSONResponse:
@@ -140,8 +214,80 @@ def create_app(root: str | Path, web_dir: str | Path | None = None) -> FastAPI:
     @app.get("/api/files")
     def list_campaigns() -> dict[str, list[str]]:
         """``campaign.yaml`` files found under the root, as paths relative to it."""
-        found = sorted(p.relative_to(root_dir).as_posix() for p in root_dir.rglob("campaign.yaml"))
+        rels = [p.relative_to(root_dir) for p in root_dir.rglob("campaign.yaml")]
+        found = sorted(r.as_posix() for r in rels if not any(x.startswith(".") for x in r.parts))
         return {"campaigns": found}
+
+    @app.get("/api/schema")
+    def get_schema() -> dict[str, Any]:
+        """The campaign settings schema and the CSV columns, straight from ``schema.py``."""
+        return {
+            "campaign": Campaign.model_json_schema(),
+            "tables": {
+                "tx_log": [asdict(c) for c in TX_LOG_COLUMNS],
+                "rx_packets": [asdict(c) for c in RX_PACKETS_COLUMNS],
+                "rx_track": [asdict(c) for c in RX_TRACK_COLUMNS],
+            },
+            "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
+        }
+
+    @app.post("/api/campaigns/new")
+    def new_campaign(
+        campaign: Annotated[str, Form(description="Campaign settings as JSON")],
+        tx_log: Annotated[UploadFile, File()],
+        rx_packets: Annotated[UploadFile, File()],
+        rx_track: Annotated[UploadFile, File()],
+        dry_run: Annotated[bool, Form()] = False,
+    ) -> dict[str, Any]:
+        """Create a campaign folder from settings and three CSV files, or only check them
+        (``dry_run``). Everything is validated in a staging folder with the same loader the
+        command line uses, and moved into place only if it is valid."""
+        try:
+            raw = json.loads(campaign)
+        except json.JSONDecodeError as exc:
+            raise HTTPException(422, f"campaign is not valid JSON: {exc}") from exc
+        if isinstance(raw, dict):
+            raw.pop("files", None)  # file names are fixed; the client does not choose them
+        settings = Campaign.from_dict(raw, "campaign")
+        slug = folder_name(settings.name)
+        target = root_dir / slug
+        if target.resolve().parent != root_dir:
+            raise HTTPException(422, "invalid campaign name")
+
+        stage = staging_root / uuid.uuid4().hex
+        stage.mkdir(parents=True)
+        try:
+            (stage / "campaign.yaml").write_text(
+                yaml.safe_dump(
+                    settings.model_dump(mode="json", exclude={"files"}),
+                    sort_keys=False,
+                    allow_unicode=True,
+                ),
+                encoding="utf-8",
+            )
+            _save_upload(tx_log, stage / "tx_log.csv")
+            _save_upload(rx_packets, stage / "rx_packets.csv")
+            _save_upload(rx_track, stage / "rx_track.csv")
+            data = load_campaign(stage / "campaign.yaml")
+            result: dict[str, Any] = {
+                "folder": slug,
+                "campaign_yaml": f"{slug}/campaign.yaml",
+                "exists": target.exists(),
+                "packets_sent": data.n_sent,
+                "packets_received": data.n_received,
+                "packets_without_position": data.n_without_position,
+                "spreading_factors": sorted(data.packets["sf"].unique().to_list()),
+                "max_distance_m": data.packets["distance_m"].max(),
+            }
+            if dry_run:
+                return _json(result)
+            with create_lock:
+                if target.exists():
+                    raise HTTPException(409, f"a campaign folder named '{slug}' already exists")
+                os.replace(stage, target)
+            return _json(result)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
 
     @app.post("/api/campaigns")
     def open_campaign(req: OpenRequest) -> dict[str, Any]:

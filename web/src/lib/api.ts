@@ -22,7 +22,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(path, {
       ...init,
-      headers: { "content-type": "application/json", ...init?.headers },
+      headers: {
+        ...(init?.body instanceof FormData ? {} : { "content-type": "application/json" }),
+        // Required by the server on anything that changes state (blocks cross-site requests).
+        ...(init?.method && init.method !== "GET" ? { "x-pathscope": "1" } : {}),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ApiError("No se pudo conectar con el servidor de PathScope.", 0);

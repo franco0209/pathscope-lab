@@ -91,15 +91,20 @@ class Campaign(_Frozen):
             raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         except yaml.YAMLError as exc:
             raise DataValidationError(str(path), [f"invalid YAML: {exc}"]) from exc
+        return cls.from_dict(raw, str(path))
+
+    @classmethod
+    def from_dict(cls, raw: object, source: str = "campaign") -> Campaign:
+        """Validate campaign settings given as a dictionary (what ``campaign.yaml`` holds)."""
         if not isinstance(raw, dict):
-            raise DataValidationError(str(path), ["the top level must be a mapping"])
+            raise DataValidationError(source, ["the top level must be a mapping"])
         try:
             return cls.model_validate(raw)
         except ValidationError as exc:
             issues = [
                 f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
             ]
-            raise DataValidationError(str(path), issues) from exc
+            raise DataValidationError(source, issues) from exc
 
 
 # --------------------------------------------------------------------------------------
