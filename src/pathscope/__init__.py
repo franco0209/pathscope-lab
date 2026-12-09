@@ -32,6 +32,7 @@ from pathscope.models import (
     UMiStreetCanyon,
 )
 from pathscope.pdr import pdr_by_distance, pdr_range_m, wilson_interval
+from pathscope.report import plot_path_loss, plot_pdr, save_figure, to_latex
 from pathscope.schema import Campaign, DataValidationError
 
 __version__ = "0.1.0"
@@ -68,6 +69,10 @@ __all__ = [
     "fit_log_distance",
     "load_campaign",
     "pdr_by_distance",
+    "plot_path_loss",
+    "plot_pdr",
+    "save_figure",
+    "to_latex",
     "pdr_range_m",
     "wilson_interval",
 ]
