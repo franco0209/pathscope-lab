@@ -6,8 +6,8 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 
 | Module | Purpose | Status |
 |---|---|---|
-| `models` | Path loss models behind a common interface with validity ranges | Free space done |
-| `fit` | Log-distance fitting | OLS done; censored (Tobit) planned |
+| `models` | Path loss models behind a common interface with validity ranges | Free space, Okumura-Hata, COST-231 WI, 3GPP UMi and ITU-R P.1411 (site-general and street canyon LoS) done |
+| `fit` | Log-distance fitting | OLS and censored (Tobit) done |
 | `synthetic` | Synthetic data for validation | Done |
 | `schema` / `ingest` | Campaign configuration and CSV schemas, validation, GPS join | Done |
 | `link` | Link budget and path loss | Done |
@@ -17,8 +17,8 @@ Modules are listed in the order in which they are planned. Nothing here is a com
 | `evaluate` | RMSE, MAE, bias, spatial cross-validation, packet delivery ratio | Planned |
 | `report` | IEEE-style figures, GeoPackage and table export | Planned |
 
-Models planned behind the common interface: log-distance, Okumura-Hata, COST-231
-Walfisch-Ikegami, ITU-R P.1411, 3GPP UMi.
+Still to do for the models: a wrapper that presents a fitted log-distance result as a model, the
+P.1411 site-specific NLoS model (needs street geometry) and the over-the-roof models.
 
 ## Phase 2 — Interfaces
 

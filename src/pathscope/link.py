@@ -8,6 +8,7 @@ dBi, ``L`` are cable and connector losses in dB, and ``P_rx`` is the received po
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import polars as pl
@@ -58,3 +59,40 @@ def add_path_loss(
     return packets.with_columns(
         (pl.col("tx_power_dbm") + budget.net_gain_db - pl.col(rx_power_col)).alias(out_col)
     )
+
+
+#: Typical LoRa sensitivity in dBm at 125 kHz bandwidth, by spreading factor, as usually quoted for
+#: the Semtech SX1261/2. NOT verified against the datasheet in this project (see
+#: docs/references.md); check it before relying on a censored fit. Other bandwidths and
+#: receiver implementations differ by several dB; measure it if the result depends on it.
+SENSITIVITY_125KHZ_DBM: dict[int, float] = {
+    7: -123.0,
+    8: -126.0,
+    9: -129.0,
+    10: -132.0,
+    11: -134.5,
+    12: -137.0,
+}
+
+
+def add_max_path_loss(
+    packets: pl.DataFrame,
+    budget: LinkBudget,
+    sensitivity_dbm: Mapping[int, float] = SENSITIVITY_125KHZ_DBM,
+    *,
+    out_col: str = "max_path_loss_db",
+) -> pl.DataFrame:
+    """Add the largest path loss at which each packet could still have been received.
+
+    ``max_path_loss = P_tx + net_gain - sensitivity(SF)``. A lost packet tells us its path loss
+    was *above* this value, which is what the censored regression needs. Raises ``ValueError`` if
+    a spreading factor of the campaign has no sensitivity.
+    """
+    sfs = set(packets["sf"].unique().to_list())
+    missing = sorted(sfs - set(sensitivity_dbm))
+    if missing:
+        raise ValueError(f"No sensitivity given for spreading factor(s): {missing}")
+    sens = pl.col("sf").replace_strict(
+        {int(k): float(v) for k, v in sensitivity_dbm.items()}, return_dtype=pl.Float64
+    )
+    return packets.with_columns((pl.col("tx_power_dbm") + budget.net_gain_db - sens).alias(out_col))

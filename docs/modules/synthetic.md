@@ -39,7 +39,7 @@ The model:
   `spreading_factors` (default 7, 9, 12);
 - path loss follows the log-distance model with Gaussian shadowing;
 - a packet is received only if its SNR is above the demodulation limit of its spreading factor
-  (`SNR_LIMIT_DB`, from Semtech's datasheets) over a noise floor of
+  (`SNR_LIMIT_DB`, typical values attributed to Semtech and not verified against its documentation) over a noise floor of
   `-174 + 10·log10(BW) + NF` dBm;
 - the reported RSSI is the sum of signal and noise power, as a real chip reports at low SNR;
   RSSI is rounded to 1 dB and SNR to 0.25 dB.

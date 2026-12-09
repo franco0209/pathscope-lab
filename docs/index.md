@@ -7,6 +7,7 @@ PathScope analyzes path loss measurement campaigns for LoRa and other sub-GHz li
 | [Architecture](architecture.md) | Design principles and package layout |
 | [Data format](data-format.md) | The campaign files; the specification for the firmware |
 | [Roadmap](roadmap.md) | Planned modules and phases |
+| [References](references.md) | Sources of every formula and what is not yet verified |
 | [`schema`](modules/schema.md) | Campaign configuration and table schemas |
 | [`ingest`](modules/ingest.md) | Loading, validating and joining a campaign |
 | [`link`](modules/link.md) | Link budget and path loss |

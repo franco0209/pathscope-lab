@@ -43,3 +43,21 @@ Adds the path loss column. Rows without received power get null.
   board can differ by a few dB; calibrating it against a spectrum analyzer or an SDR is planned
   in `calibration`.
 - Antenna patterns are reduced to one gain value; orientation effects are not modeled.
+
+## `add_max_path_loss(packets, budget, sensitivity_dbm=SENSITIVITY_125KHZ_DBM)`
+
+Adds `max_path_loss_db`, the largest path loss at which each packet could still have been
+received:
+
+```
+max_path_loss = P_tx + G_tx − L_tx + G_rx − L_rx − sensitivity(SF)
+```
+
+A lost packet tells us its path loss was **above** this value, and the censored regression in
+[`fit`](fit.md) uses it as the censoring threshold. Raises `ValueError` if a spreading factor of
+the campaign has no sensitivity.
+
+`SENSITIVITY_125KHZ_DBM` holds typical values for 125 kHz as usually quoted for the SX1261/2 (**not
+verified against the datasheet**, see [references](../references.md)) (SF7 to SF12: −123, −126,
+−129, −132, −134.5, −137 dBm). Verify them against the datasheet of the chip in use, and pass your
+own dictionary for another bandwidth or a measured sensitivity.

@@ -47,8 +47,10 @@ def correct_rssi(
     ``raw``
         The packet RSSI as reported. Biased at low SNR; kept as a baseline for comparison.
     ``snr_rule``
-        Semtech's rule: ``RSSI + SNR`` when ``SNR < 0``, otherwise ``RSSI``. It assumes the noise
-        dominates the RSSI, so it is approximate near 0 dB SNR (up to about 2 dB off).
+        The rule usually attributed to Semtech: ``RSSI + SNR`` when ``SNR < 0``, otherwise
+        ``RSSI`` (not yet checked against a Semtech document, see ``docs/references.md``). It
+        assumes the noise dominates the RSSI, so it is approximate near 0 dB SNR (up to about 2 dB
+        off).
     ``power_subtraction``
         Removes the noise power assuming the RSSI is the total power signal + noise:
         ``RSSI - 10·log10(1 + 10^(-SNR/10))``. Valid for any SNR.

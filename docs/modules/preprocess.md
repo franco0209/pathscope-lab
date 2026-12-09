@@ -9,7 +9,9 @@ from pathscope.preprocess import average_by_distance, correct_rssi, spatial_wind
 
 data = load_campaign("my-campaign/campaign.yaml")
 packets = correct_rssi(data.packets, "power_subtraction")
-packets = add_path_loss(packets, LinkBudget.from_campaign(data.campaign), rx_power_col="rx_power_dbm")
+packets = add_path_loss(
+    packets, LinkBudget.from_campaign(data.campaign), rx_power_col="rx_power_dbm"
+)
 windows = average_by_distance(packets, spatial_window_m(data.campaign.frequency_mhz))
 ```
 
@@ -26,13 +28,13 @@ long range, and the fitted exponent comes out too low.
 | Method | Formula | Notes |
 |---|---|---|
 | `raw` | `RSSI` | Baseline, biased at low SNR |
-| `snr_rule` | `RSSI + SNR` if `SNR < 0`, else `RSSI` | Semtech's rule. Assumes noise dominates, so it is up to ~2 dB off near 0 dB SNR |
+| `snr_rule` | `RSSI + SNR` if `SNR < 0`, else `RSSI` | The rule usually attributed to Semtech (not checked against a Semtech document, see [references](../references.md)). Assumes noise dominates, so it is up to ~2 dB off near 0 dB SNR |
 | `power_subtraction` | `RSSI − 10·log10(1 + 10^(−SNR/10))` | Removes the noise power from the total. Valid at any SNR |
 | `chip_signal` | `signal_rssi_dbm` | The chip's own estimate. Raises `ValueError` if a received packet lacks it |
 
 On the synthetic campaign (true exponent 2.9, SF12 packets over 8 km) the fitted exponent is
 2.13 with `raw`, 2.74 with `snr_rule` and 2.83 with `power_subtraction`. The remainder is
-censoring, handled by the censored regression (planned in `fit`).
+censoring, handled by the [censored regression](fit.md).
 
 **Caveat.** The synthetic generator uses the same signal-plus-noise model as `power_subtraction`,
 so that result checks the implementation, not the behavior of a real chip. Whether a real
@@ -45,7 +47,7 @@ the USRP, and `chip_signal` is the alternative if the chip exposes it.
 into windows of distance **travelled by the receiver** and averages the path loss in each.
 
 - `spatial_window_m(freq_mhz, wavelengths=40)` gives the window: 40 wavelengths, about 13.1 m at
-  915 MHz (Lee's criterion for separating fast fading from shadowing).
+  915 MHz (Lee's criterion for separating fast fading from shadowing; the original source has not been checked, see [references](../references.md)).
 - Windows follow the distance along the **route**, not the distance to the transmitter, so the
   result does not depend on walking or driving speed. A receiver that stops (a fixed measurement
   point) keeps all its packets in one window.

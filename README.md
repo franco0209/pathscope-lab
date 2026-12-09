@@ -28,8 +28,11 @@ Implemented:
 - Link budget and path loss.
 - RSSI correction for low-SNR packets (four methods) and path loss averaging over windows of
   distance travelled, in the linear power domain.
-- Free-space path loss model.
-- Log-distance model fitted by ordinary least squares (PL₀, exponent *n*, shadowing σ).
+- Path loss models with a declared range of validity that warn when exceeded: free space,
+  Okumura-Hata, COST-231 Walfisch-Ikegami, 3GPP UMi and ITU-R P.1411.
+- Log-distance model fitted by ordinary least squares or by **censored (Tobit) maximum
+  likelihood**, which uses the lost packets and removes the bias that least squares has at long
+  range. Includes standard errors.
 - Synthetic data generator, including complete synthetic campaigns with realistic censoring, used
   to validate the pipeline without hardware.
 
@@ -73,8 +76,8 @@ print(f"n = {fit.n:.2f}, PL0 = {fit.pl0_db:.1f} dB, sigma = {fit.sigma_db:.1f} d
 
 The synthetic truth is n = 2.9, PL₀ = 31.5 dB, σ = 4 dB. The route is kept to 2 km on purpose: at
 longer range the chip RSSI of low-SNR packets is dominated by noise and plain least squares is
-biased. `pathscope.preprocess.correct_rssi` fixes the RSSI part, and a censored regression for the
-lost packets is next on the [roadmap](docs/roadmap.md).
+biased. `pathscope.preprocess.correct_rssi` fixes the RSSI part and
+`pathscope.fit_censored_log_distance` the lost packets; see [`fit`](docs/modules/fit.md).
 
 ## Documentation
 
@@ -83,6 +86,7 @@ Documentation lives in [`docs/`](docs/index.md):
 - [Architecture](docs/architecture.md)
 - [Module reference](docs/modules/)
 - [Roadmap](docs/roadmap.md)
+- [References](docs/references.md): sources of every formula and what is not yet verified
 
 ## Development
 

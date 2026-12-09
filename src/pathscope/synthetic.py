@@ -32,7 +32,8 @@ def generate_log_distance(
 # Complete synthetic campaign (the four files of a real campaign)
 # --------------------------------------------------------------------------------------
 
-#: Minimum SNR (dB) at which a LoRa receiver can demodulate, by spreading factor (Semtech).
+#: Minimum SNR (dB) at which a LoRa receiver can demodulate, by spreading factor. Typical values
+#: attributed to Semtech; not verified against its documentation (see docs/references.md).
 SNR_LIMIT_DB = {7: -7.5, 8: -10.0, 9: -12.5, 10: -15.0, 11: -17.5, 12: -20.0}
 
 
