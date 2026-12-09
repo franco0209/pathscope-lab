@@ -39,3 +39,22 @@ lost packets (the field `sensitivities` says so).
 
 Not in the API yet: environment, terrain, calibration and the report. They are available from
 the CLI and the Python package.
+
+## Creating campaigns
+
+`GET /api/schema` returns the campaign settings schema and the CSV columns (from `schema.py`).
+
+`POST /api/campaigns/new` (multipart) takes a `campaign` field with the settings as JSON, the three
+files `tx_log`, `rx_packets` and `rx_track`, and an optional `dry_run`. Everything is written to
+`<root>/.staging/`, checked with the same loader as the command line, and moved to
+`<root>/<name>/` only if valid, so a folder created from the interface can be rerun from the
+terminal. Errors come back as `422` with `issues`; an existing folder gives `409` (nothing is
+overwritten). The client's file names are ignored, each upload is limited to 50 MB, and the folder
+name is derived from the campaign name (`[a-z0-9_-]`, Windows reserved names refused).
+
+## Protection against other web pages
+
+The server only listens on your machine, but a web page open in the same browser could still send
+requests to it. So every request that changes something must carry the header `X-PathScope: 1`
+(a page on another site cannot add it without a CORS preflight, which is never approved), and
+requests whose `Host` is not `127.0.0.1`, `localhost` or `::1` are refused (DNS rebinding).

@@ -1,4 +1,4 @@
-import { FolderOpen, Monitor, Moon, Radio, Sun } from "lucide-react";
+import { FolderOpen, Plus, Monitor, Moon, Radio, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ThemePref } from "@/hooks/useTheme";
 import { t } from "@/lib/strings";
@@ -8,12 +8,16 @@ export function Sidebar({
   files,
   selected,
   onSelect,
+  onNew,
+  creating,
   themePref,
   onCycleTheme,
 }: {
   files: string[] | undefined;
   selected: string | null;
   onSelect: (p: string) => void;
+  onNew: () => void;
+  creating: boolean;
   themePref: ThemePref;
   onCycleTheme: () => void;
 }) {
@@ -27,6 +31,18 @@ export function Sidebar({
           <div className="text-[15px] leading-tight font-semibold tracking-tight">{t.appName}</div>
           <div className="text-xs leading-tight text-ink-2">{t.tagline}</div>
         </div>
+      </div>
+
+      <div className="px-3 pb-1">
+        <Button
+          variant={creating ? "primary" : "secondary"}
+          className="w-full"
+          onClick={onNew}
+          aria-current={creating ? "page" : undefined}
+        >
+          <Plus size={16} />
+          {t.newCampaign.button}
+        </Button>
       </div>
 
       <div className="px-5 pt-3 pb-2 text-xs font-medium tracking-wide text-ink-3 uppercase">

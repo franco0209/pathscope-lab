@@ -14,9 +14,14 @@ import type { CampaignSummary, RssiMethod } from "@/lib/types";
 import { DataView } from "@/views/DataView";
 import { Overview } from "@/views/Overview";
 import { PathLossView } from "@/views/PathLossView";
+import { NewCampaign } from "@/views/NewCampaign";
 import { PdrView } from "@/views/PdrView";
 
-const fromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, "")) || null;
+const NEW = "\u0000new"; // not a valid file path, so it cannot clash with a campaign
+const fromHash = () => {
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  return h === "new" ? NEW : h || null;
+};
 
 export default function App() {
   const { pref, cycle } = useTheme();
@@ -38,11 +43,16 @@ export default function App() {
     setTab("overview");
   }, []);
 
+  const creating = selected === NEW;
+  const startNew = useCallback(() => {
+    location.hash = "/new";
+  }, []);
+
   const files = useQuery({ queryKey: ["files"], queryFn: api.files });
   const campaign = useQuery({
     queryKey: ["campaign", selected],
     queryFn: () => api.open(selected as string),
-    enabled: selected !== null,
+    enabled: selected !== null && !creating,
     staleTime: Infinity,
     retry: false,
   });
@@ -52,14 +62,18 @@ export default function App() {
       <div className="flex h-full">
         <Sidebar
           files={files.data?.campaigns}
-          selected={selected}
+          selected={creating ? null : selected}
           onSelect={select}
+          onNew={startNew}
+          creating={creating}
           themePref={pref}
           onCycleTheme={cycle}
         />
         <main className="min-w-0 flex-1 overflow-auto">
           <div className="mx-auto max-w-[1240px] px-8 py-7">
-            {files.isError ? (
+            {creating ? (
+              <NewCampaign onCreated={select} />
+            ) : files.isError ? (
               <ErrorState error={files.error} onRetry={() => files.refetch()} />
             ) : selected === null ? (
               files.data && files.data.campaigns.length === 0 ? (

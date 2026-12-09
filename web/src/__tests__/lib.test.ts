@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sensitivityQuery } from "@/lib/api";
+import { slotFromHeader } from "@/lib/csvSlots";
 import { fmtDistance, fmtKmLog, fmtPct } from "@/lib/format";
 import { sensKey, validSensitivity } from "@/lib/sensitivity";
 import { circle, ringStepM, ringsGeoJSON } from "@/map/rings";
@@ -53,5 +54,17 @@ describe("rings", () => {
       expect(d).toBeLessThan(2005);
     }
     expect(ringsGeoJSON(-16.4, -71.5, 8000).features).toHaveLength(4);
+  });
+});
+
+describe("slotFromHeader", () => {
+  it("recognises each table by its columns, with a BOM, Excel separators or any order", () => {
+    expect(slotFromHeader("seq,t_utc,sf,bw_khz,tx_power_dbm")).toBe("tx_log");
+    expect(slotFromHeader("\uFEFFtx_power_dbm;seq")).toBe("tx_log");
+    expect(slotFromHeader("seq,t_utc,sf,rssi_pkt_dbm,snr_db,crc_ok")).toBe("rx_packets");
+    expect(slotFromHeader("t_utc,lat,lon,alt_m")).toBe("rx_track");
+    expect(slotFromHeader("seq,lat,lon")).toBeNull();
+    expect(slotFromHeader("a,b,c")).toBeNull();
+    expect(slotFromHeader("")).toBeNull();
   });
 });

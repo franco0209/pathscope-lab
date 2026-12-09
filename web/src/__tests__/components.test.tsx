@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -58,5 +59,45 @@ describe("states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("pathscope serve");
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(retry).toHaveBeenCalled();
+  });
+});
+
+describe("NewCampaign", () => {
+  it("routes dropped files by header and shows server problems", async () => {
+    const { NewCampaign } = await import("@/views/NewCampaign");
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ detail: "x", issues: ["rx_packets.csv: missing column"] }), {
+        status: 422,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NewCampaign onCreated={() => {}} />
+      </QueryClientProvider>,
+    );
+    const csv = (name: string, head: string) => new File([head + "\n1,2"], name, { type: "text/csv" });
+    const input = container.querySelector("input[type=file]") as HTMLInputElement;
+    await user.upload(input, [
+      csv("a.csv", "seq,t_utc,sf,bw_khz,tx_power_dbm"),
+      csv("b.csv", "seq,t_utc,sf,rssi_pkt_dbm,snr_db,crc_ok"),
+      csv("c.csv", "t_utc,lat,lon"),
+      csv("d.csv", "foo,bar"),
+    ]);
+    expect(await screen.findByText(/No se reconoció/)).toHaveTextContent("d.csv");
+    expect(screen.getByText("a.csv")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^Nombre/), "Prueba");
+    await user.type(screen.getAllByLabelText("Latitud")[0]!, "-16.4");
+    await user.type(screen.getAllByLabelText("Longitud")[0]!, "-71.5");
+    const heights = screen.getAllByLabelText("Altura de antena (m)");
+    await user.type(heights[0]!, "15");
+    await user.click(screen.getByRole("button", { name: "Comprobar" }));
+    expect(await screen.findByText("Problemas encontrados")).toBeInTheDocument();
+    expect(screen.getByText("rx_packets.csv: missing column")).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["x-pathscope"]).toBe("1");
+    expect(init.body).toBeInstanceOf(FormData);
   });
 });

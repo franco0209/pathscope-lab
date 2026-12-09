@@ -25,6 +25,11 @@ npm run typecheck && npm test
 
 ## What it shows
 
+**New campaign:** a form for the stations and a drop zone for the three CSV files, which are
+recognised by their columns. *Comprobar* validates them without saving; *Crear campaña* writes
+the folder. Errors show the file, line and column. Files saved by Excel with a semicolon or as
+UTF-16 get an explanation instead of a parser error.
+
 Overview (route map with distance rings, PDR, lost packets), PDR by distance and spreading factor
 with 95 % Wilson bands and the range at a PDR threshold, path loss against distance with the
 censored and least-squares fits, and a data table you can download as CSV. Every chart has a
@@ -51,7 +56,7 @@ table alternative.
 ## Limits
 
 - The interface is in Spanish only; every string is in `src/lib/strings.ts`.
-- It does not yet show environment, terrain, calibration or the report; those are available from
-  the command line.
+- Calibration, environment, terrain and the report are not in the interface yet; they are
+  available from the command line.
 - Tests cover the pure functions, the main components and the application flow with a mocked
   API. The chart and map rendering was checked by hand in a browser, not by automated tests.

@@ -39,8 +39,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* not JSON */
     }
+    // FastAPI's own validation errors arrive as a list of {loc, msg}.
+    const listed = Array.isArray(body.detail)
+      ? (body.detail as { loc?: unknown[]; msg?: string }[]).map(
+          (d) => `${(d.loc ?? []).filter((x) => x !== "body").join(".")}: ${d.msg ?? ""}`,
+        )
+      : [];
     const detail = typeof body.detail === "string" ? body.detail : `Error ${res.status}`;
-    throw new ApiError(detail, res.status, body.issues ?? []);
+    throw new ApiError(detail, res.status, body.issues ?? listed);
   }
   return (await res.json()) as T;
 }
@@ -52,7 +58,26 @@ export function sensitivityQuery(s: Record<number, number> | null): string | und
   return parts.length ? parts.join(",") : undefined;
 }
 
+export interface NewCampaignResult {
+  folder: string;
+  campaign_yaml: string;
+  exists: boolean;
+  packets_sent: number;
+  packets_received: number;
+  packets_without_position: number;
+  spreading_factors: number[];
+  max_distance_m: number | null;
+}
+
 export const api = {
+  /** Check (dry run) or create a campaign from its settings and the three CSV files. */
+  newCampaign: (settings: unknown, files: Record<string, File>, dryRun: boolean) => {
+    const form = new FormData();
+    form.set("campaign", JSON.stringify(settings));
+    form.set("dry_run", String(dryRun));
+    for (const [slot, file] of Object.entries(files)) form.set(slot, file, file.name);
+    return request<NewCampaignResult>("/api/campaigns/new", { method: "POST", body: form });
+  },
   files: () => request<{ campaigns: string[] }>("/api/files"),
   open: (campaign_yaml: string) =>
     request<CampaignSummary>("/api/campaigns", {
